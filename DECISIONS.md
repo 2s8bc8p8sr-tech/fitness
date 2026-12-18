@@ -41,3 +41,29 @@ One line per decision, with the reason.
 - The setup card replaces the header until steps 1 and 2 are done; step 3 (add to home screen) is only shown outside the installed app and doesn't block finishing. Setting the start date in settings also finishes step 1.
 - Step 2 (groceries) counts as done when tapped, and opens food → groceries; tapping it again reverts it.
 - `tools/components.html` shows every component on one page for desktop checks. It is a test tool, not part of the app, and the service worker doesn't cache it.
+
+## Milestone 3
+
+- Content: 10 breakfasts, 10 lunches, 17 dinners (3 prepped bowls also count as lunches), 10 snacks and smoothies, 12 prep recipes and 3 prep plans. Estimates are rough per-serving numbers.
+- Extra ingredients beyond §9.2: none were needed outside the list. Recipe amounts are only shown for reference; stock is have / low / need only (§10.3).
+- Components added for prep plans B and C: cooked chicken, chicken rice bowl, cooked pork, pork and potato bowl. Only the pasta sauce is tagged `sauce`.
+- Browned beef (prep A) stores nothing by itself: its beef goes into the sauce, the egg bake and the bowls, so it produces no component.
+- Stock is saved only for ingredients you change; anything never touched uses the default (staples have, the rest need). New ingredients in later versions then get the right default without a migration.
+- Setting a staple to `need` is stored as `low`: staples only have `have / low` (§7.3).
+- Finishing a prep plan replays its recipes in order, so packing uses the rice made earlier in the same plan. Plan A stores 17 portions, as in §9.4; B stores 17 and C 19.
+- Portions are taken from the oldest batch first, so older food goes first.
+- `made it` can be tapped again to undo it (§3.9): the portions go back into the batch they came from.
+- `made it` messages: `enjoy — 1 portion used`; other counts say `enjoy — 2 portions used`, and meals that use no stored food just say `enjoy`.
+- The slot `made it` marks from a recipe card: the slot that today's plan shows the recipe in, else its first meal slot.
+- `running low on anything?` shows on the recipe card only; `made it` on today shows the message without it.
+- Weekday dinner rotates by weekday through the ready dinners that use stored components; when none is ready, the best ready dinner is suggested. Weekend dinner is the best ready dinner.
+- When nothing at all is ready for a slot, today shows the closest recipe (fewest missing) with its availability.
+- Blocked recipes use secondary text, not the destructive color: red is kept for food to throw out.
+- Long-press menus that list recipes (swaps) show the availability on a second line, and long menus scroll inside the screen.
+- `add missing to shopping` also adds the ingredients a missing component needs (for example, the rice for cooked rice).
+- Shopping reasons, in order: the recipe it was added for, then this week's prep plan, then `low`. A `need` item with no reason shows just its name.
+- Cook mode keeps its session and timers in the saved state: `×` closes the panel without losing the step, and food → prep shows `continue` and `stop`. Starting a different recipe or plan replaces the old session.
+- Cook timers: tap a running timer's button to pause or resume it; tap a finished chip to clear it; long press a chip to cancel it. When timers end, one beep and one flash play, even if several ended while the app was away.
+- The flash stays visible (150 ms) when animations are off, since it tells you a timer ended.
+- New messages: `meal plan reset` (settings → plan → reset meal plan).
+- The screen wake lock is best effort in cook mode; the one-time `screen may turn off` notice comes with runs in milestone 5.

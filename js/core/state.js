@@ -49,6 +49,19 @@ export function defaultState(now = new Date()) {
     // First-run setup card (§18): which steps are finished.
     setup: { startDate: false, groceries: false },
     lastBackup: null,
+    // Food (§10). stock is sparse: missing ids use the default (staples have,
+    // the rest need). components are stored batches. mealPlan holds the
+    // "swap always" choices per kind of day. shoppingFor holds the reason an
+    // item was added (`for beef pasta`). nextBatch numbers batch ids.
+    stock: {},
+    components: [],
+    nextBatch: 0,
+    mealPlan: { weekday: {}, weekend: {} },
+    shoppingFor: {},
+    // Cook mode (§10.4): the open session and its running timers, kept so a
+    // reload or an app switch comes back to the same step and the right time.
+    cook: null,
+    timers: [],
   };
 }
 

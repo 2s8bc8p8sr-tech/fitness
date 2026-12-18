@@ -2,7 +2,8 @@
 // stay 12 px inside the screen, with the popup motion. Tapping outside closes
 // it without doing anything.
 //
-// items: [{ label, onSelect, destructive?, disabled? } | 'separator']
+// items: [{ label, detail?, onSelect, destructive?, disabled? } | 'separator']
+// detail: a second line in secondary text (e.g. a recipe's availability).
 
 import { h } from '../dom.js';
 import { popIn, popOut } from '../motion.js';
@@ -17,7 +18,8 @@ export function openMenu({ x, y, items }) {
 
   for (const item of items) {
     if (item === 'separator') { panel.append(h('div.menu-sep', { role: 'separator' })); continue; }
-    const row = h('button.menu-row', { type: 'button', role: 'menuitem', disabled: !!item.disabled }, item.label);
+    const row = h('button.menu-row', { type: 'button', role: 'menuitem', disabled: !!item.disabled },
+      item.label, item.detail ? h('span.meta', {}, item.detail) : null);
     if (item.destructive) row.classList.add('destructive');
     row.addEventListener('click', () => { close(); item.onSelect?.(); });
     panel.append(row);

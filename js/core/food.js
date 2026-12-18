@@ -1,0 +1,393 @@
+// Food engine (spec §10): stock, availability, made it, components, eat soon,
+// the meal plan with swaps, prep plans and cook steps. Pure: every function
+// takes the state and the content (`data` = { ingredients, components,
+// recipes, prepPlans }) and either reads or mutates the state it is given.
+
+import { daysBetween, isWeekend, dayIndex } from './dates.js';
+
+export const STOCK_STATES = ['have', 'low', 'need'];
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'snack', 'smoothie', 'dinner'];
+
+/** §9.5. Weekday dinner rotates, weekend dinner is any ready dinner: both null here. */
+export const DEFAULT_MEALS = {
+  weekday: { breakfast: 'egg-bake-potatoes', lunch: 'overnight-oats', snack: 'apple-peanut-butter', smoothie: 'the-smoothie', dinner: null },
+  weekend: { breakfast: 'egg-potato-hash', lunch: 'beef-rice-bowl', snack: 'apple-peanut-butter', smoothie: 'the-smoothie', dinner: null },
+};
+
+const byId = (list) => new Map(list.map((x) => [x.id, x]));
+const lookups = new WeakMap();
+/** Cached id → item maps for a data object. */
+function index(data) {
+  let ix = lookups.get(data);
+  if (!ix) {
+    ix = {
+      ingredients: byId(data.ingredients ?? []),
+      components: byId(data.components ?? []),
+      recipes: byId(data.recipes ?? []),
+      prepPlans: byId(data.prepPlans ?? []),
+    };
+    lookups.set(data, ix);
+  }
+  return ix;
+}
+export const getRecipe = (data, id) => index(data).recipes.get(id);
+export const getIngredient = (data, id) => index(data).ingredients.get(id);
+export const getComponent = (data, id) => index(data).components.get(id);
+export const getPrepPlan = (data, id) => index(data).prepPlans.get(id);
+
+// ---------------------------------------------------------------- stock
+
+/**
+ * Stock is stored sparsely: only changed ingredients are saved. The default is
+ * `have` for staples and `need` for everything else (§10.1).
+ */
+export function stockOf(state, data, id) {
+  const ing = getIngredient(data, id);
+  const saved = state.stock?.[id];
+  if (ing?.staple) return saved === 'low' ? 'low' : 'have';
+  return STOCK_STATES.includes(saved) ? saved : 'need';
+}
+
+export function setStock(state, data, id, value) {
+  const ing = getIngredient(data, id);
+  if (!ing || !STOCK_STATES.includes(value)) return;
+  if (ing.staple && value === 'need') value = 'low'; // staples only have / low
+  state.stock ??= {};
+  state.stock[id] = value;
+  if (value === 'have') delete state.shoppingFor?.[id];
+}
+
+/** `low` counts as available (§10.1); only `need` is missing. */
+export const hasIngredient = (state, data, id) => stockOf(state, data, id) !== 'need';
+
+// ---------------------------------------------------------------- components
+
+export function portionsOf(state, componentId) {
+  return (state.components ?? [])
+    .filter((c) => c.component === componentId)
+    .reduce((n, c) => n + c.portions, 0);
+}
+
+/** Age in app days since the prep date (§10.5). */
+export const ageOf = (batch, today) => Math.max(0, daysBetween(batch.prepDate, today));
+
+/** §10.5: fresh (0–2), eat soon (3), eat today (4), check (5+). */
+export function freshness(age) {
+  if (age >= 5) return 'check';
+  if (age === 4) return 'eat today';
+  if (age === 3) return 'eat soon';
+  return 'fresh';
+}
+
+export const FRESHNESS_TEXT = {
+  'eat soon': 'eat soon',
+  'eat today': 'eat today',
+  check: 'check it — older than 4 days',
+};
+
+/** Stored batches, oldest first. */
+export function batches(state) {
+  return [...(state.components ?? [])].sort((a, b) => (a.prepDate < b.prepDate ? -1 : a.prepDate > b.prepDate ? 1 : 0));
+}
+
+/** Batches aged 3 or more, oldest first (the eat soon card). */
+export function eatSoon(state, today) {
+  return batches(state).filter((b) => ageOf(b, today) >= 3);
+}
+
+export function addBatch(state, component, portions, prepDate) {
+  state.components ??= [];
+  state.nextBatch = (state.nextBatch ?? 0) + 1;
+  const batch = { id: `b${state.nextBatch}`, component, portions, prepDate };
+  state.components.push(batch);
+  return batch;
+}
+
+/**
+ * Take portions of a component, oldest batch first. Batches at 0 disappear
+ * (§10.3). Returns how many portions were actually taken.
+ */
+export function takePortions(state, componentId, portions, taken = []) {
+  let left = portions;
+  for (const batch of batches(state)) {
+    if (left <= 0) break;
+    if (batch.component !== componentId) continue;
+    const take = Math.min(batch.portions, left);
+    batch.portions -= take;
+    left -= take;
+    if (take) taken.push({ id: batch.id, component: batch.component, prepDate: batch.prepDate, portions: take });
+  }
+  state.components = (state.components ?? []).filter((b) => b.portions > 0);
+  return portions - left;
+}
+
+/** Put taken portions back, into their batch or a recreated one with the same date. */
+export function returnPortions(state, taken) {
+  state.components ??= [];
+  for (const t of taken ?? []) {
+    const batch = state.components.find((b) => b.id === t.id);
+    if (batch) batch.portions += t.portions;
+    else state.components.push({ id: t.id, component: t.component, portions: t.portions, prepDate: t.prepDate });
+  }
+}
+
+export function throwOut(state, batchId) {
+  state.components = (state.components ?? []).filter((b) => b.id !== batchId);
+}
+
+// ---------------------------------------------------------------- availability
+
+/** A prep recipe that makes this component and could be cooked right now. */
+export function prepThatMakes(state, data, componentId) {
+  return (data.recipes ?? []).find((r) => r.produces?.some((p) => p.component === componentId)
+    && missingFor(state, data, r, { hints: false }).length === 0);
+}
+
+/**
+ * Missing requirements of a recipe (§10.2): ingredients in `need`, and
+ * components with too few portions. Optional requirements never count.
+ * Each entry: { kind, id, name, prepFirst? }.
+ */
+export function missingFor(state, data, recipe, { hints = true, extra = {} } = {}) {
+  const missing = [];
+  for (const q of recipe.requires ?? []) {
+    if (q.optional) continue;
+    if (q.ingredient) {
+      if (!hasIngredient(state, data, q.ingredient)) {
+        missing.push({ kind: 'ingredient', id: q.ingredient, name: getIngredient(data, q.ingredient)?.name ?? q.ingredient });
+      }
+    } else if (q.component) {
+      const have = portionsOf(state, q.component) + (extra[q.component] ?? 0);
+      if (have < q.amount) {
+        const item = { kind: 'component', id: q.component, name: getComponent(data, q.component)?.name ?? q.component };
+        if (hints) item.prepFirst = Boolean(prepThatMakes(state, data, q.component));
+        missing.push(item);
+      }
+    }
+  }
+  return missing;
+}
+
+/** The text for one missing item: `needs onions` or `prep pasta sauce first`. */
+export const missingText = (m) => (m.prepFirst ? `prep ${m.name} first` : `needs ${m.name}`);
+
+/**
+ * §10.2: 0 missing → ready, 1 → almost, 2+ → blocked.
+ * Returns { status, missing, text }.
+ */
+export function availability(state, data, recipe) {
+  const missing = missingFor(state, data, recipe);
+  if (missing.length === 0) return { status: 'ready', missing, text: 'ready' };
+  if (missing.length === 1) return { status: 'almost', missing, text: `almost — ${missingText(missing[0])}` };
+  return { status: 'blocked', missing, text: `needs ${missing.length} things` };
+}
+
+const STATUS_ORDER = { ready: 0, almost: 1, blocked: 2 };
+export const statusRank = (status) => STATUS_ORDER[status] ?? 3;
+
+// ---------------------------------------------------------------- meal plan
+
+export const dayKind = (day) => (isWeekend(day) ? 'weekend' : 'weekday');
+
+/**
+ * How urgent a recipe's components are: the age of the oldest batch it would
+ * use, or -1 when it uses no stored components. The suggester prefers high.
+ */
+export function urgency(state, recipe, today) {
+  let oldest = -1;
+  for (const u of recipe.uses ?? []) {
+    const first = batches(state).find((b) => b.component === u.component);
+    if (first) oldest = Math.max(oldest, ageOf(first, today));
+  }
+  return oldest;
+}
+
+/** Ready recipes for a slot, most urgent components first (§9.5, §10.5). */
+export function suggest(state, data, slot, today, { exclude = [] } = {}) {
+  const ready = (data.recipes ?? []).filter((r) => r.slots.includes(slot) && !exclude.includes(r.id)
+    && availability(state, data, r).status === 'ready');
+  // Stable sort keeps library order for equal urgency.
+  return ready
+    .map((r, i) => ({ r, i, u: urgency(state, r, today) }))
+    .sort((a, b) => b.u - a.u || a.i - b.i)
+    .map((x) => x.r);
+}
+
+/**
+ * Weekday dinner default (§9.5): rotate through the ready dinners that use
+ * this week's components, by weekday. Null when none is ready.
+ */
+export function rotatingDinner(state, data, today) {
+  const options = (data.recipes ?? []).filter((r) => r.slots.includes('dinner') && (r.uses ?? []).length
+    && availability(state, data, r).status === 'ready');
+  if (!options.length) return null;
+  return options[dayIndex(today) % options.length].id;
+}
+
+/** The default recipe id for a slot today, before swaps. */
+export function defaultMeal(state, data, slot, today) {
+  const kind = dayKind(today);
+  if (slot === 'dinner' && kind === 'weekday') return rotatingDinner(state, data, today);
+  return DEFAULT_MEALS[kind][slot];
+}
+
+/**
+ * The meal for a slot today (§9.5, §10.7). Order: today-only swap → always
+ * swap for this kind of day → default. A default that isn't ready is replaced
+ * by the best ready suggestion, marked `suggested`.
+ * Returns { recipe, source: 'today'|'always'|'default'|'suggested', status }.
+ */
+export function mealFor(state, data, slot, today) {
+  const todaySwap = state.checks?.daily?.swaps?.[slot];
+  if (todaySwap && getRecipe(data, todaySwap)) return withStatus(state, data, getRecipe(data, todaySwap), 'today');
+  const always = state.mealPlan?.[dayKind(today)]?.[slot];
+  if (always && getRecipe(data, always)) return withStatus(state, data, getRecipe(data, always), 'always');
+  const defId = defaultMeal(state, data, slot, today);
+  const def = defId ? getRecipe(data, defId) : null;
+  if (def && availability(state, data, def).status === 'ready') return withStatus(state, data, def, 'default');
+  const best = suggest(state, data, slot, today)[0];
+  if (best) return withStatus(state, data, best, 'suggested');
+  if (def) return withStatus(state, data, def, 'default');
+  // Nothing ready and no fixed default: show the closest recipe for the slot.
+  const closest = swapOptions(state, data, slot, null)[0];
+  return closest ? withStatus(state, data, closest, 'default') : null;
+}
+
+function withStatus(state, data, recipe, source) {
+  return { recipe, source, ...availability(state, data, recipe) };
+}
+
+/** Other recipes for a slot, sorted ready → almost → blocked (§10.7). */
+export function swapOptions(state, data, slot, currentId) {
+  return (data.recipes ?? [])
+    .filter((r) => r.slots.includes(slot) && r.id !== currentId)
+    .map((r, i) => ({ r, i, rank: statusRank(availability(state, data, r).status) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((x) => x.r);
+}
+
+export function swapToday(state, slot, recipeId) {
+  state.checks.daily.swaps ??= {};
+  state.checks.daily.swaps[slot] = recipeId;
+}
+
+export function swapAlways(state, slot, recipeId, today) {
+  const kind = dayKind(today);
+  state.mealPlan ??= { weekday: {}, weekend: {} };
+  state.mealPlan[kind] ??= {};
+  state.mealPlan[kind][slot] = recipeId;
+  if (state.checks.daily.swaps) delete state.checks.daily.swaps[slot];
+}
+
+/** Restore §9.5 for this slot on this kind of day, and drop today's swap. */
+export function resetMeal(state, slot, today) {
+  delete state.mealPlan?.[dayKind(today)]?.[slot];
+  if (state.checks.daily.swaps) delete state.checks.daily.swaps[slot];
+}
+
+// ---------------------------------------------------------------- made it
+
+const madeKey = (today, slot) => `${today}:${slot}`;
+export const isMade = (state, today, slot) => Boolean(state.checks?.weekly?.made?.[madeKey(today, slot)]);
+
+/**
+ * §10.3: subtract the recipe's `uses` (oldest batch first) and mark the slot
+ * done for today. Ingredient stock never changes. Returns portions used.
+ */
+export function madeIt(state, recipe, slot, today) {
+  let used = 0;
+  const taken = [];
+  for (const u of recipe.uses ?? []) used += takePortions(state, u.component, u.portions, taken);
+  if (slot) {
+    state.checks.weekly.made ??= {};
+    state.checks.weekly.made[madeKey(today, slot)] = { recipe: recipe.id, taken };
+  }
+  return used;
+}
+
+/** Tapping `made it` again reverts it (§3.9): the portions go back. */
+export function undoMade(state, slot, today) {
+  const entry = state.checks?.weekly?.made?.[madeKey(today, slot)];
+  if (!entry) return;
+  returnPortions(state, entry.taken);
+  delete state.checks.weekly.made[madeKey(today, slot)];
+}
+
+/** `enjoy — 1 portion used` (§22.1), with the count when it isn't 1. */
+export function enjoyText(used) {
+  if (used === 0) return 'enjoy';
+  return `enjoy — ${used} portion${used === 1 ? '' : 's'} used`;
+}
+
+// ---------------------------------------------------------------- prep plans and cook mode
+
+export const PLAN_ROTATION = ['a', 'b', 'c'];
+
+/** `rotate` → A, B, C by plan week; otherwise the fixed plan (§10.4). */
+export function currentPrepPlan(settingsPrepPlan, week) {
+  if (PLAN_ROTATION.includes(settingsPrepPlan)) return settingsPrepPlan;
+  return PLAN_ROTATION[(Math.max(1, week) - 1) % PLAN_ROTATION.length];
+}
+
+/** Every non-optional ingredient a list of recipes needs, in first-use order. */
+export function ingredientsOf(data, recipeIds) {
+  const seen = new Set();
+  for (const id of recipeIds) {
+    for (const q of getRecipe(data, id)?.requires ?? []) {
+      if (q.ingredient && !q.optional) seen.add(q.ingredient);
+    }
+  }
+  return [...seen];
+}
+
+/** Ingredients of a prep plan that are `need`. */
+export function planMissing(state, data, planId) {
+  const plan = getPrepPlan(data, planId);
+  return plan ? ingredientsOf(data, plan.recipes).filter((id) => !hasIngredient(state, data, id)) : [];
+}
+
+/** Flatten recipes into cook-mode steps, in order. */
+export function cookSteps(data, recipeIds) {
+  const steps = [];
+  for (const id of recipeIds) {
+    const r = getRecipe(data, id);
+    if (!r) continue;
+    r.steps.forEach((s, i) => steps.push({
+      recipe: r.id, recipeName: r.name, index: i, count: r.steps.length,
+      text: s.text, timerSeconds: s.timerSeconds ?? 0,
+    }));
+  }
+  return steps;
+}
+
+/**
+ * Finish cook mode for prep recipes (§10.4): replay them in order, taking the
+ * components each one uses (which may have been made earlier in the same
+ * plan) and storing what it produces with today's prep date.
+ * Returns the net portions stored.
+ */
+export function finishPrep(state, data, recipeIds, today) {
+  let net = 0;
+  for (const id of recipeIds) {
+    const r = getRecipe(data, id);
+    if (!r?.produces) continue;
+    for (const u of r.uses ?? []) net -= takePortions(state, u.component, u.portions);
+    for (const p of r.produces) {
+      addBatch(state, p.component, p.portions, today);
+      net += p.portions;
+    }
+  }
+  return net;
+}
+
+/** Components a prep plan stores, netted (for the prep card summary). */
+export function planYield(data, planId) {
+  const plan = getPrepPlan(data, planId);
+  const totals = {};
+  for (const id of plan?.recipes ?? []) {
+    const r = getRecipe(data, id);
+    for (const u of r?.uses ?? []) totals[u.component] = (totals[u.component] ?? 0) - u.portions;
+    for (const p of r?.produces ?? []) totals[p.component] = (totals[p.component] ?? 0) + p.portions;
+  }
+  return Object.entries(totals).filter(([, n]) => n > 0).map(([component, portions]) => ({ component, portions }));
+}

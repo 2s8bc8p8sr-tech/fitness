@@ -19,6 +19,7 @@ import { createTrain } from './ui/screens/train.js';
 import { createTimeline } from './ui/screens/timeline.js';
 import { createHealth } from './ui/screens/health.js';
 import { MSG, CONFIRM, ERROR } from './ui/strings.js';
+import { initTimers } from './ui/timers.js';
 
 // Home-screen app on iOS: navigator.standalone is the reliable signal there.
 if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
@@ -166,6 +167,7 @@ function render(state) {
 }
 
 store.subscribe(render);
+initTimers(store);
 motion.configure(store.get().settings);
 theme.apply(store.get().settings);
 router.show(store.get().ui.lastSection, false);

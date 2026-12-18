@@ -1,11 +1,21 @@
-// today (spec §7.2). Milestone 2: the update-ready card, the header, and the
-// first-run setup card (§18), which replaces the header until it's finished.
-// Next up, training, meals, eat soon, health checks and the backup reminder
-// arrive in later milestones.
+// today (spec §7.2): the update-ready card, the header or the first-run setup
+// card (§18), meals today and eat soon. Next up, training, health checks and
+// the backup reminder arrive in later milestones.
 
 import { h, card } from '../dom.js';
 import { appDay, planWeek, weekdayName, weekKey, isKey } from '../../core/dates.js';
 import { createDone } from '../components/cells.js';
+import { onLongPress } from '../components/longpress.js';
+import {
+  MEAL_SLOTS, mealFor, isMade, madeIt, undoMade, enjoyText, eatSoon, ageOf, freshness, FRESHNESS_TEXT,
+  throwOut, getComponent,
+} from '../../core/food.js';
+import { FOOD } from '../content.js';
+import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
+import { openRecipe } from './recipe.js';
+import { MSG, CONFIRM } from '../strings.js';
+
+const SOURCE_TEXT = { suggested: ' · suggested', today: ' · swapped today', always: ' · swapped' };
 
 /** Running from the home-screen icon (set on <html> by main.js). */
 const standalone = () => document.documentElement.classList.contains('standalone');
@@ -66,7 +76,50 @@ export function createToday(ctx) {
     step3Block,
   );
 
-  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header);
+  // ----- meals today (§7.2, §10.3, §10.7) -----
+  const mealRows = MEAL_SLOTS.map((slot) => {
+    const name = h('span');
+    const meta = h('span.meta');
+    const open = h('button.row-tap', { type: 'button' }, h('span', {}, name, meta), h('span'));
+    const made = createDone({ label: 'made it', onToggle: () => toggleMade(slot) });
+    made.el.classList.add('outline');
+    const row = h('div.item', { 'data-slot': slot }, open, made.el);
+    open.addEventListener('click', () => {
+      const meal = mealFor(store.get(), FOOD, slot, appDay(new Date()));
+      if (meal) openRecipe(ctx, meal.recipe.id, { slot });
+    });
+    return { slot, row, name, meta, made };
+  });
+  const mealsCard = card('meals today', h('div.list', {}, mealRows.map((r) => r.row)));
+  onLongPress(mealsCard, ({ x, y, target }) => {
+    const slot = target.closest?.('[data-slot]')?.dataset.slot;
+    if (!slot) return;
+    const meal = mealFor(store.get(), FOOD, slot, appDay(new Date()));
+    openMealMenu(ctx, slot, meal?.recipe.id, { x, y });
+  });
+
+  function toggleMade(slot) {
+    const day = appDay(new Date());
+    const state = store.get();
+    if (isMade(state, day, slot)) { store.update((s) => undoMade(s, slot, day)); return; }
+    const meal = mealFor(state, FOOD, slot, day);
+    if (!meal) return;
+    let used = 0;
+    store.update((s) => { used = madeIt(s, meal.recipe, slot, day); });
+    ctx.message(enjoyText(used));
+  }
+
+  // ----- eat soon (§10.5) -----
+  const soonList = h('div.list');
+  const soonCard = card('eat soon', soonList);
+
+  async function askThrowOut(id) {
+    if (!(await ctx.confirm(CONFIRM.throwOut))) return;
+    store.update((s) => throwOut(s, id));
+    ctx.message(MSG.thrownOut);
+  }
+
+  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, mealsCard, soonCard);
 
   function update(state) {
     const now = new Date();
@@ -81,6 +134,30 @@ export function createToday(ctx) {
     step2.update(state.setup.groceries);
     if (document.activeElement !== dateInput) dateInput.value = state.plan.startDate;
     step3Block.hidden = standalone();
+
+    const day = appDay(now);
+    for (const r of mealRows) {
+      const meal = mealFor(state, FOOD, r.slot, day);
+      r.name.textContent = meal ? `${r.slot} — ${meal.recipe.name}` : r.slot;
+      r.meta.textContent = meal ? `${meal.status === 'ready' ? 'ready' : meal.text}${SOURCE_TEXT[meal.source] ?? ''}` : 'no recipe';
+      r.meta.className = `meta ${meal && meal.status === 'ready' ? statusClass('ready') : ''}`;
+      r.made.update(isMade(state, day, r.slot));
+    }
+
+    const soon = eatSoon(state, day);
+    soonCard.hidden = !soon.length;
+    soonList.replaceChildren(...soon.map((b) => {
+      const age = ageOf(b, day);
+      const fresh = freshness(age);
+      const name = getComponent(FOOD, b.component)?.name ?? b.component;
+      if (fresh === 'check') {
+        return h('div.item', {},
+          h('span', {}, name, h('span.meta.text-destructive', {}, `${portionsText(b.portions)} · ${FRESHNESS_TEXT.check}`)),
+          h('button.btn.destructive', { type: 'button', onclick: () => askThrowOut(b.id) }, 'throw out'));
+      }
+      return h('div.item', {}, h('span', {}, name, h('span.meta', {}, portionsText(b.portions))),
+        h('span', {}, FRESHNESS_TEXT[fresh]));
+    }));
   }
 
   return { el, update };

@@ -19,6 +19,10 @@ Every component on one page, for quick checks: http://localhost:8080/tools/compo
 
 The service worker is off on localhost so edits show on a normal reload. To test offline and updates, open http://localhost:8080/?sw instead.
 
+## Content
+
+Recipes, ingredients, prepped components and prep plans live in `js/data/`. There is no in-app editor (by design): to add a recipe, add it to `js/data/recipes.js` and run the validator, which enforces the food rules (allowed carbs, forbidden words, one homemade sauce, dinner times, library counts). New files under `js/` must also be listed in `ASSETS` in `sw.js`; a test checks this.
+
 ## Icons
 
 The home-screen icons in `icons/` are generated, with no dependencies:
