@@ -43,6 +43,8 @@
   --edge: calc(12 * var(--u));
   --tap: calc(44 * var(--u));
   --toolbar-h: calc(var(--tap) + 4px);
+  /* Extra room below the status bar, where iOS 26+ draws its blur. */
+  --top-extra: 0px;
 
   --fs-ui: calc(15 * var(--u));
   --fs-small: calc(13 * var(--u));
@@ -55,6 +57,13 @@
     --c-bg: #1E1E1E; --c-panel: #252525; --c-details: #BDBDBD; --c-text: #EDEDED;
     --c-disabled: #6B6B6B; --c-destructive: #FF6B6B; --c-primary: #4CAF50; --c-outside: #161616;
   }
+}
+
+/* Home-screen app: iOS 26+ blurs a band just below the status bar (its
+   scroll edge effect), which web pages can't turn off. Keep floating controls
+   out of it. */
+@media (display-mode: standalone) {
+  :root { --top-extra: 16px; }
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
@@ -102,7 +111,7 @@ button, .tap, .row-tap, .seg-btn {
 
 #screen {
   padding:
-    calc(var(--safe-t) + var(--edge) + var(--tap) + 2px + calc(8 * var(--u)))
+    calc(var(--safe-t) + var(--top-extra) + var(--edge) + var(--tap) + 2px + calc(8 * var(--u)))
     calc(var(--safe-r) + var(--edge))
     calc(var(--safe-b) + var(--edge) + var(--toolbar-h) + var(--edge))
     calc(var(--safe-l) + var(--edge));
@@ -260,7 +269,7 @@ button, .tap, .row-tap, .seg-btn {
 #corner {
   position: fixed;
   z-index: 20;
-  top: calc(var(--safe-t) + var(--edge));
+  top: calc(var(--safe-t) + var(--top-extra) + var(--edge));
   right: calc(var(--safe-r) + var(--edge));
   padding: 1px;
 }
@@ -334,7 +343,7 @@ button, .tap, .row-tap, .seg-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--safe-t) + var(--edge)) calc(var(--safe-r) + var(--edge)) calc(var(--safe-b) + var(--edge)) calc(var(--safe-l) + var(--edge));
+  padding: calc(var(--safe-t) + var(--top-extra) + var(--edge)) calc(var(--safe-r) + var(--edge)) calc(var(--safe-b) + var(--edge)) calc(var(--safe-l) + var(--edge));
   overscroll-behavior: none;
 }
 .backdrop.over { z-index: 60; }

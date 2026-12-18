@@ -25,4 +25,5 @@ One line per decision, with the reason.
 - Messages count a touch as recent for 3 s: §6.8 doesn't say how recent.
 - New message `program restarted` (after restart program): §22.1 has no message for it and every other plan action has one.
 - New message `couldn't copy` when the clipboard refuses: otherwise a failed copy looks like success.
+- In the installed app, the settings button, the first card and panels sit 16 px lower than §6.3 says: iOS 26+ blurs a band below the status bar that web pages can't turn off, and it blurred the top of the settings button (seen on iPhone Air, iOS 27.2.1).
 - Git commits use a generic local identity until the GitHub account exists, then the GitHub noreply address: the repository is public and must not hold personal data (§0.8).
