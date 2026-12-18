@@ -28,9 +28,25 @@ export function buildList(state, data, planId, sections) {
 
 export const listCount = (groups) => groups.reduce((n, g) => n + g.items.length, 0);
 
-/** `bought`: set to have, which also drops its saved reason. */
-export function bought(state, data, id) {
-  setStock(state, data, id, 'have');
+/**
+ * `bought`: set to have, which also drops its saved reason. Takes one id or a
+ * list (`bought all` for a store section). Returns what undo needs.
+ */
+export function bought(state, data, ids) {
+  const list = Array.isArray(ids) ? ids : [ids];
+  const snapshot = list.map((id) => ({ id, stock: state.stock?.[id], reason: state.shoppingFor?.[id] }));
+  for (const id of list) setStock(state, data, id, 'have');
+  return snapshot;
+}
+
+/** Undo `bought`: put back the stock and reasons from the snapshot. */
+export function undoBought(state, snapshot) {
+  state.stock ??= {};
+  state.shoppingFor ??= {};
+  for (const s of snapshot) {
+    if (s.stock === undefined) delete state.stock[s.id]; else state.stock[s.id] = s.stock;
+    if (s.reason !== undefined) state.shoppingFor[s.id] = s.reason;
+  }
 }
 
 /**

@@ -559,3 +559,10 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
 .menu-row { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
 .meta.text-primary { color: var(--c-primary); }
 .meta.text-destructive { color: var(--c-destructive); }
+
+.message.has-action { pointer-events: auto; display: flex; align-items: center; gap: calc(6 * var(--u)); padding-right: calc(4 * var(--u)); }
+.message .btn.small { min-height: calc(36 * var(--u)); font-weight: 600; color: var(--c-primary); }
+.item > .row-tap { display: block; margin: 0; width: 100%; padding-left: 0; padding-right: 0; }
+.row-tap:disabled { cursor: default; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--edge); }
+.section-head .sub-heading { margin: 0; }

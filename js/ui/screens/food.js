@@ -11,11 +11,12 @@ import {
   availability, MEAL_SLOTS, stockOf, setStock, currentPrepPlan, getPrepPlan, getRecipe, getComponent,
   ingredientsOf, planMissing, planYield, batches, ageOf, freshness, FRESHNESS_TEXT, throwOut, getIngredient,
 } from '../../core/food.js';
-import { buildList, bought, addMissing, missingIngredientsFor, listCount } from '../../core/shopping.js';
+import { buildList, bought, undoBought, addMissing, missingIngredientsFor, listCount } from '../../core/shopping.js';
 import { FOOD, STORE_SECTIONS } from '../content.js';
 import { recipeRow, today, portionsText } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
 import { openCook, sessionTitle, stopCooking } from './cook.js';
+import { openUses } from './uses.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const GROUPS = [
@@ -204,7 +205,7 @@ function createPrep(ctx) {
         ? h('button.btn.destructive', { type: 'button', onclick: () => askThrowOut(b.id) }, 'throw out')
         : h('span.text-secondary', {}, FRESHNESS_TEXT[fresh] ?? '');
       return h('div.item.lp', { 'data-batch': b.id },
-        h('span', {}, getComponent(FOOD, b.component)?.name ?? b.component,
+        h('button.row-tap', { type: 'button', onclick: () => openUses(ctx, b.component) }, getComponent(FOOD, b.component)?.name ?? b.component,
           h('span.meta', {}, `${portionsText(b.portions)} · ${age === 0 ? 'made today' : `${age} day${age === 1 ? '' : 's'} old`}`),
           fresh === 'check' ? h('span.meta.text-destructive', {}, FRESHNESS_TEXT.check) : null),
         right);
@@ -259,26 +260,32 @@ function createShopping(ctx) {
   const body = h('div');
   const el = card('shopping list', summary, body);
 
-  async function buy(id, row) {
-    row.style.pointerEvents = 'none';
-    await animateTo(row, { opacity: '0', transform: 'scale(0.95)' }, 'disappear');
-    store.update((s) => bought(s, FOOD, id));
-    ctx.message(MSG.bought);
+  // `bought` (one item) and `bought all` (a store section), with undo.
+  async function buy(ids, rows) {
+    for (const row of rows) row.style.pointerEvents = 'none';
+    await Promise.all(rows.map((row) => animateTo(row, { opacity: '0', transform: 'scale(0.95)' }, 'disappear')));
+    let snapshot = [];
+    store.update((s) => { snapshot = bought(s, FOOD, ids); });
+    ctx.message(MSG.bought, { label: 'undo', onClick: () => store.update((s) => undoBought(s, snapshot)) });
   }
 
   function update(state) {
     const groups = buildList(state, FOOD, thisWeeksPlan(state), STORE_SECTIONS);
     const n = listCount(groups);
     summary.textContent = n ? `${n} item${n === 1 ? '' : 's'}` : 'nothing to buy';
-    body.replaceChildren(...groups.map((g) => h('div', {},
-      h('h3.sub-heading', {}, g.section),
-      h('div.list', {}, g.items.map((item) => {
+    body.replaceChildren(...groups.map((g) => {
+      const rows = g.items.map((item) => {
         const btn = h('button.btn.outline', { type: 'button' }, 'bought');
         const row = h('div.item', {}, h('span', {}, item.name, item.reason ? h('span.meta', {}, item.reason) : null), btn);
-        btn.addEventListener('click', () => buy(item.id, row));
+        btn.addEventListener('click', () => buy([item.id], [row]));
         return row;
-      })),
-    )));
+      });
+      const all = h('button.btn.small', { type: 'button' }, 'bought all');
+      all.addEventListener('click', () => buy(g.items.map((i) => i.id), rows));
+      return h('div', {},
+        h('div.section-head', {}, h('h3.sub-heading', {}, g.section), g.items.length > 1 ? all : null),
+        h('div.list', {}, rows));
+    }));
   }
 
   return { els: [el], update };

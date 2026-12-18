@@ -33,6 +33,12 @@ export function resume(timer, now) {
   return { ...rest, endsAt: now + pausedLeft };
 }
 
+/** Add time to a running or paused timer (`+1 min`). */
+export function addTime(timer, ms, now) {
+  if (isPaused(timer)) return { ...timer, pausedLeft: timer.pausedLeft + ms };
+  return { ...timer, endsAt: Math.max(timer.endsAt, now) + ms, fired: false };
+}
+
 /**
  * Timers that ended and haven't been announced yet. When several ended while
  * the app was away, the caller plays one cue for all of them (§13.3: only the

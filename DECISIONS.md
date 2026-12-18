@@ -67,3 +67,16 @@ One line per decision, with the reason.
 - The flash stays visible (150 ms) when animations are off, since it tells you a timer ended.
 - New messages: `meal plan reset` (settings → plan → reset meal plan).
 - The screen wake lock is best effort in cook mode; the one-time `screen may turn off` notice comes with runs in milestone 5.
+
+## Shortcuts update (approved 2026-12-18, before milestone 4)
+
+Additions to the spec that you approved: quality-of-life links across food.
+
+- Recipe card: a prepped item (e.g. cooked rice) opens the prep recipe that makes it, on top of the card; `×` goes back. A missing item that can be made now gets a `prep <item>` button that opens cook mode for it.
+- Recipe card: tapping an ingredient opens a menu with `mark have / low / need` and `add to shopping` (with the recipe as the reason).
+- Stored food (food → prep and eat soon): tapping a batch opens `<item> — what you can make`, the meals that use it (ready first) and its prep recipe. Long press still offers `throw out`.
+- Shopping: `bought` shows the message with an `undo` button for 4 s. Each store section with 2 or more items has `bought all`.
+- Cook mode: under each step, the step's recipe ingredients and amounts (`for brown rice: brown rice 500 g · salt 1 tsp`). Tapping a running timer chip jumps to its step; a finished chip still clears. Running or paused timers get `+1 min`.
+- Tapping the current section in the toolbar scrolls it to the top.
+- Swiping left or right on food (and later train) changes sub-tab. Only quick, clearly sideways swipes count, and not ones that start on a segmented row, so have / low / need rows can't change tab by accident.
+- Not built: links like `#food/prep` for iOS Shortcuts. On iPhone a link opens Safari, which keeps separate data from the home-screen app, so it would open an empty app.

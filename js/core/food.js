@@ -257,6 +257,21 @@ function withStatus(state, data, recipe, source) {
   return { recipe, source, ...availability(state, data, recipe) };
 }
 
+/** The prep recipe that makes a component: one that can be made now first. */
+export function makerOf(state, data, componentId) {
+  return prepThatMakes(state, data, componentId)
+    ?? (data.recipes ?? []).find((r) => r.produces?.some((p) => p.component === componentId)) ?? null;
+}
+
+/** `what can I make with this`: meals that use a component, ready → almost → blocked. */
+export function recipesUsing(state, data, componentId) {
+  return (data.recipes ?? [])
+    .filter((r) => !r.slots.includes('prep') && (r.uses ?? []).some((u) => u.component === componentId))
+    .map((r, i) => ({ r, i, rank: statusRank(availability(state, data, r).status) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((x) => x.r);
+}
+
 /** Other recipes for a slot, sorted ready → almost → blocked (§10.7). */
 export function swapOptions(state, data, slot, currentId) {
   return (data.recipes ?? [])

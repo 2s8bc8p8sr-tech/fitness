@@ -148,7 +148,8 @@ const router = createRouter({
   },
 });
 
-const toolbar = createToolbar(document.getElementById('toolbar'), (name) => router.show(name));
+const toolbar = createToolbar(document.getElementById('toolbar'), (name) => router.show(name),
+  () => window.scrollTo({ top: 0, behavior: motion.dur('slide') ? 'smooth' : 'auto' }));
 
 let settingsPanel = null;
 const settingsBtn = h('button.btn', { type: 'button' }, 'settings');

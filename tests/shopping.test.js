@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultState } from '../js/core/state.js';
 import { setStock, stockOf, getRecipe } from '../js/core/food.js';
-import { buildList, bought, addMissing, listCount, missingIngredientsFor } from '../js/core/shopping.js';
+import { buildList, bought, undoBought, addMissing, listCount, missingIngredientsFor } from '../js/core/shopping.js';
 
 const SECTIONS = ['produce', 'meat', 'dairy & eggs', 'pantry', 'frozen', 'other'];
 const data = {
@@ -66,4 +66,16 @@ test('missing ingredients for a recipe include what its missing components need'
   setStock(s, data, 'pasta', 'need');
   setStock(s, data, 'onions', 'need');
   assert.deepEqual(missingIngredientsFor(s, data, getRecipe(data, 'beef-pasta')).sort(), ['onions', 'pasta']);
+});
+
+test('bought all and undo put everything back', () => {
+  const s = stocked();
+  setStock(s, data, 'beef', 'low');
+  addMissing(s, data, ['pasta'], 'beef pasta');
+  const snap = bought(s, data, ['beef', 'pasta']);
+  assert.equal(listCount(buildList(s, data, null, SECTIONS)), 0);
+  undoBought(s, snap);
+  assert.equal(stockOf(s, data, 'beef'), 'low');
+  assert.equal(stockOf(s, data, 'pasta'), 'need');
+  assert.equal(s.shoppingFor.pasta, 'beef pasta');
 });

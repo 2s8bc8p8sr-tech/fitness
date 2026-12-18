@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startTimer, remaining, pause, resume, isEnded, newlyEnded, formatClock } from '../js/core/timers.js';
+import { startTimer, remaining, pause, resume, isEnded, newlyEnded, formatClock, addTime } from '../js/core/timers.js';
 
 test('remaining time comes from the wall clock, so long gaps are right', () => {
   const [t] = startTimer([], { id: 'rice', label: 'rice', seconds: 600 }, 1_000);
@@ -37,4 +37,13 @@ test('clock format', () => {
   assert.equal(formatClock(1), '0:01');
   assert.equal(formatClock(32 * 60_000 + 10_000), '32:10');
   assert.equal(formatClock(3_600_000 + 65_000), '1:01:05');
+});
+
+test('+1 min adds to running and paused timers', () => {
+  let [t] = startTimer([], { id: 'x', label: 'x', seconds: 30 }, 0);
+  t = addTime(t, 60_000, 10_000);
+  assert.equal(remaining(t, 10_000), 80_000);
+  t = pause(t, 20_000);
+  t = addTime(t, 60_000, 20_000);
+  assert.equal(remaining(t, 99_000), 130_000);
 });

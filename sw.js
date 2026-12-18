@@ -57,6 +57,7 @@ const ASSETS = [
   'js/ui/screens/timeline.js',
   'js/ui/screens/today.js',
   'js/ui/screens/train.js',
+  'js/ui/screens/uses.js',
 ];
 
 self.addEventListener('install', (event) => {

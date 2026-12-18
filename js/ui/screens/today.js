@@ -13,6 +13,7 @@ import {
 import { FOOD } from '../content.js';
 import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
+import { openUses } from './uses.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const SOURCE_TEXT = { suggested: ' · suggested', today: ' · swapped today', always: ' · swapped' };
@@ -152,10 +153,10 @@ export function createToday(ctx) {
       const name = getComponent(FOOD, b.component)?.name ?? b.component;
       if (fresh === 'check') {
         return h('div.item', {},
-          h('span', {}, name, h('span.meta.text-destructive', {}, `${portionsText(b.portions)} · ${FRESHNESS_TEXT.check}`)),
+          h('button.row-tap', { type: 'button', onclick: () => openUses(ctx, b.component) }, name, h('span.meta.text-destructive', {}, `${portionsText(b.portions)} · ${FRESHNESS_TEXT.check}`)),
           h('button.btn.destructive', { type: 'button', onclick: () => askThrowOut(b.id) }, 'throw out'));
       }
-      return h('div.item', {}, h('span', {}, name, h('span.meta', {}, portionsText(b.portions))),
+      return h('div.item', {}, h('button.row-tap', { type: 'button', onclick: () => openUses(ctx, b.component) }, name, h('span.meta', {}, portionsText(b.portions))),
         h('span', {}, FRESHNESS_TEXT[fresh]));
     }));
   }

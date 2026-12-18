@@ -8,8 +8,9 @@ import { h } from '../dom.js';
  * options: [{ value, label, locked?: bool }]
  * onChange(value) runs for unlocked options; onLocked(option) for locked ones.
  * equal: every button as wide as the widest label (toolbar).
+ * onReselect(value) runs when the selected option is tapped again.
  */
-export function createSegmented({ options, value, onChange, onLocked, wrap = false, equal = false, label }) {
+export function createSegmented({ options, value, onChange, onLocked, onReselect, wrap = false, equal = false, label }) {
   const el = h('div.seg', { role: 'radiogroup', 'aria-label': label });
   if (wrap) el.classList.add('wrap');
   const hl = h('div.seg-hl.no-anim', { 'aria-hidden': 'true' });
@@ -29,7 +30,7 @@ export function createSegmented({ options, value, onChange, onLocked, wrap = fal
       b.addEventListener('click', () => {
         if (disabled) return;
         if (o.locked) { onLocked?.(o); return; }
-        if (o.value === current) return;
+        if (o.value === current) { onReselect?.(o.value); return; }
         setValue(o.value);
         onChange?.(o.value);
       });

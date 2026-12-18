@@ -4,7 +4,7 @@ import { defaultState } from '../js/core/state.js';
 import {
   stockOf, setStock, availability, madeIt, portionsOf, addBatch, ageOf, freshness, eatSoon,
   suggest, mealFor, swapToday, swapAlways, resetMeal, swapOptions, finishPrep, currentPrepPlan,
-  cookSteps, planYield, isMade, enjoyText, getRecipe, throwOut, undoMade,
+  cookSteps, planYield, isMade, enjoyText, getRecipe, throwOut, undoMade, makerOf, recipesUsing,
 } from '../js/core/food.js';
 
 // A small fixture library so the tests don't depend on the real content.
@@ -173,4 +173,13 @@ test('made it can be undone: the portions go back to their batch', () => {
   assert.equal(portionsOf(s, 'sauce'), 1);
   assert.equal(s.components[0].prepDate, '2026-01-02');
   assert.ok(!isMade(s, '2026-01-05', 'dinner'));
+});
+test('links: the prep recipe for a component, and the meals that use it', () => {
+  const s = fresh();
+  assert.equal(makerOf(s, data, 'sauce').id, 'make-sauce');
+  assert.equal(makerOf(s, data, 'nothing'), null);
+  setStock(s, data, 'pasta', 'have');
+  addBatch(s, 'sauce', 1, '2026-01-05');
+  assert.deepEqual(recipesUsing(s, data, 'sauce').map((x) => x.id), ['beef-pasta']);
+  assert.deepEqual(recipesUsing(s, data, 'bowl').map((x) => x.id), ['bowl-dinner']);
 });

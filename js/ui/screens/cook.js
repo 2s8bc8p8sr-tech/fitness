@@ -8,8 +8,10 @@ import { h } from '../dom.js';
 import { openSheet } from '../components/sheet.js';
 import { onLongPress } from '../components/longpress.js';
 import { openMenu } from '../components/menu.js';
-import { cookSteps, getPrepPlan, getRecipe, finishPrep, madeIt, enjoyText } from '../../core/food.js';
-import { startTimer, remaining, isPaused, pause, resume, formatClock } from '../../core/timers.js';
+import {
+  cookSteps, getPrepPlan, getRecipe, getIngredient, getComponent, finishPrep, madeIt, enjoyText,
+} from '../../core/food.js';
+import { startTimer, remaining, isPaused, pause, resume, formatClock, addTime } from '../../core/timers.js';
 import { FOOD } from '../content.js';
 import { today } from '../food-ui.js';
 import { onTick } from '../timers.js';
@@ -23,6 +25,19 @@ let open = null;
 function sessionRecipes(cook) {
   if (cook.kind === 'plan') return getPrepPlan(FOOD, cook.id)?.recipes ?? [];
   return [cook.id];
+}
+
+/** `for brown rice: brown rice 500 g · salt 1 tsp` — the step's recipe at a glance. */
+function ingredientLine(recipeId) {
+  const r = getRecipe(FOOD, recipeId);
+  if (!r) return '';
+  const parts = r.requires.filter((q) => !q.optional).map((q) => {
+    const name = q.ingredient ? getIngredient(FOOD, q.ingredient)?.name : getComponent(FOOD, q.component)?.name;
+    const amount = q.component ? `${q.amount} portion${q.amount === 1 ? '' : 's'}`
+      : `${q.amount ?? ''}${q.unit && q.unit !== 'piece' ? ` ${q.unit}` : ''}`;
+    return `${name} ${amount}`.trim();
+  });
+  return parts.length ? `for ${r.name}: ${parts.join(' · ')}` : '';
 }
 
 export function sessionTitle(cook) {
@@ -52,6 +67,8 @@ export function openCook(ctx, session) {
   const where = h('p.secondary');
   const text = h('p.cook-text');
   const timerBtn = h('button.btn.primary', { type: 'button' });
+  const plusBtn = h('button.btn.outline', { type: 'button' }, '+1 min');
+  const stepIngredients = h('p.secondary');
   const prev = h('button.btn', { type: 'button' }, 'previous');
   const next = h('button.btn.primary', { type: 'button' }, 'next');
 
@@ -59,7 +76,7 @@ export function openCook(ctx, session) {
   let detachLongPress = null;
   const sheet = openSheet({
     title: `cook — ${sessionTitle(cook())}`,
-    body: [strip, h('div.cook-step', {}, where, text, h('div.btn-row', {}, timerBtn))],
+    body: [strip, h('div.cook-step', {}, where, text, h('div.btn-row', {}, timerBtn, plusBtn), stepIngredients)],
     foot: [prev, h('span.grow'), next],
     dismissable: false,
     onClose: () => { open = null; release(); unsubscribe(); untick(); detachLongPress?.(); },
@@ -74,9 +91,13 @@ export function openCook(ctx, session) {
     if (strip.childElementCount !== timers.length || [...strip.children].some((c, i) => c.dataset.id !== timers[i].id)) {
       strip.replaceChildren(...timers.map((t) => {
         const chip = h('button.btn.chip', { type: 'button', 'data-id': t.id });
+        // A finished chip clears; a running one jumps to its step.
         chip.addEventListener('click', () => {
           const timer = (store.get().timers ?? []).find((x) => x.id === t.id);
-          if (timer?.fired) store.update((s) => { s.timers = s.timers.filter((x) => x.id !== t.id); });
+          if (!timer) return;
+          if (timer.fired) { store.update((s) => { s.timers = s.timers.filter((x) => x.id !== t.id); }); return; }
+          const at = steps.findIndex((st) => timerId(st) === t.id);
+          if (at >= 0 && at !== stepIndex()) store.update((s) => { s.cook.step = at; });
         });
         return chip;
       }));
@@ -91,9 +112,10 @@ export function openCook(ctx, session) {
 
   function renderTimerButton(now = Date.now()) {
     const step = steps[stepIndex()];
+    const t = (store.get().timers ?? []).find((x) => x.id === timerId(step));
+    plusBtn.hidden = !t || t.fired || (!isPaused(t) && remaining(t, now) === 0);
     if (!step.timerSeconds) { timerBtn.hidden = true; return; }
     timerBtn.hidden = false;
-    const t = (store.get().timers ?? []).find((x) => x.id === timerId(step));
     if (!t) {
       timerBtn.textContent = `start timer — ${formatClock(step.timerSeconds * 1000)}`;
       timerBtn.className = 'btn primary';
@@ -112,6 +134,7 @@ export function openCook(ctx, session) {
     const step = steps[i];
     where.textContent = `step ${i + 1} of ${steps.length} · ${step.recipeName}${step.count > 1 ? ` ${step.index + 1}/${step.count}` : ''}`;
     text.textContent = step.text;
+    stepIngredients.textContent = ingredientLine(step.recipe);
     prev.disabled = i === 0;
     const last = i === steps.length - 1;
     next.textContent = last ? 'done' : 'next';
@@ -132,6 +155,12 @@ export function openCook(ctx, session) {
         s.timers = s.timers.map((x) => (x.id === id ? (isPaused(x) ? resume(x, now) : pause(x, now)) : x));
       }
     });
+  });
+
+  plusBtn.addEventListener('click', () => {
+    const id = timerId(steps[stepIndex()]);
+    const now = Date.now();
+    store.update((s) => { s.timers = s.timers.map((x) => (x.id === id ? addTime(x, 60_000, now) : x)); });
   });
 
   detachLongPress = onLongPress(strip, ({ x, y, target }) => {
