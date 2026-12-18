@@ -2,7 +2,7 @@
 // Bump CACHE_VERSION on every publish. Old caches are deleted on activate.
 // A new version waits until the app's `reload` button sends "skipWaiting".
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE = `rtf-${CACHE_VERSION}`;
 
 const ASSETS = [
