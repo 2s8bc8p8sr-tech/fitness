@@ -18,7 +18,7 @@ function open(buildPanel, onBackdrop) {
   layer().append(backdrop);
   fadeIn(backdrop, 'popupOpen');
   popIn(panel, 'center');
-  panel.querySelector('button')?.focus({ preventScroll: true });
+  panel.querySelector('textarea, button')?.focus({ preventScroll: true });
   return async function close() {
     backdrop.style.pointerEvents = 'none';
     await Promise.all([popOut(panel), fadeOut(backdrop, 'popupClose')]);
@@ -38,6 +38,25 @@ export function confirm({ question, action, kind = 'destructive' }) {
         h('button.btn', { type: 'button', onclick: () => done(false) }, 'cancel'),
       ),
     ), () => done(false));
+  });
+}
+
+/** A popup with a text area. Resolves the text for the action, null for cancel. */
+export function textPopup({ prompt, placeholder, action, kind = 'primary' }) {
+  return new Promise((resolve) => {
+    let close;
+    const area = h('textarea.input', {
+      placeholder, 'aria-label': prompt, autocomplete: 'off', autocapitalize: 'none', spellcheck: false,
+    });
+    const done = (result) => { close(); resolve(result); };
+    close = open(() => h('div', {},
+      h('p', {}, prompt),
+      area,
+      h('div.popup-buttons', {},
+        h(`button.btn.${kind}`, { type: 'button', onclick: () => done(area.value) }, action),
+        h('button.btn', { type: 'button', onclick: () => done(null) }, 'cancel'),
+      ),
+    ), () => done(null));
   });
 }
 

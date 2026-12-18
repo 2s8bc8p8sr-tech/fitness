@@ -19,5 +19,11 @@ export function createTabbedSection(name, tabs) {
     for (const [t, pane] of Object.entries(panes)) pane.hidden = t !== tab;
   }
 
-  return { el, panes, update() {}, onShow: () => seg.layout(false) };
+  function selectTab(tab) {
+    if (!panes[tab]) return;
+    seg.setValue(tab);
+    show(tab);
+  }
+
+  return { el, panes, selectTab, update() {}, onShow: () => seg.layout(false) };
 }

@@ -29,3 +29,15 @@ One line per decision, with the reason.
 - Git commits use a generic local identity until the GitHub account exists, then the GitHub noreply address: the repository is public and must not hold personal data (§0.8).
 - The service worker downloads files with `cache: 'reload'`: GitHub Pages sends `max-age=600`, so an update published within 10 minutes of the last visit was cached with old files (seen with v2).
 - Home-screen mode is also detected with `navigator.standalone` (adds a `standalone` class): a backup in case iOS doesn't match the `display-mode: standalone` media query.
+
+## Milestone 2
+
+- Done buttons and set cells have a 1 px details border: a standard button has no fill or border, so an empty cell would look like plain text.
+- Tapping a done item again makes it not done: §3.9 says toggles revert on a second tap.
+- Cell rows use a 2 px gap like segmented rows; at 375 px the 8 water cells wrap to two lines, since 8 × 44 px is wider than the card.
+- Warm-up set cells are dashed and dimmed and don't take taps (§11.7: they don't count as sets).
+- Tapping outside a context menu closes it on the click, not on finger-down, so the tap never reaches what is underneath.
+- Import checks the pasted text first and only asks "Import this backup?" when it is valid: no point confirming something that will be refused.
+- The setup card replaces the header until steps 1 and 2 are done; step 3 (add to home screen) is only shown outside the installed app and doesn't block finishing. Setting the start date in settings also finishes step 1.
+- Step 2 (groceries) counts as done when tapped, and opens food → groceries; tapping it again reverts it.
+- `tools/components.html` shows every component on one page for desktop checks. It is a test tool, not part of the app, and the service worker doesn't cache it.

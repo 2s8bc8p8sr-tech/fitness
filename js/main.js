@@ -9,7 +9,7 @@ import { appDay } from './core/dates.js';
 import { h } from './ui/dom.js';
 import { installPress } from './ui/components/press.js';
 import { showMessage } from './ui/components/message.js';
-import { confirm, errorPopup } from './ui/components/popup.js';
+import { confirm, errorPopup, textPopup } from './ui/components/popup.js';
 import { createToolbar } from './ui/components/toolbar.js';
 import { openSettings } from './ui/components/settings.js';
 import { createRouter, visibleSections } from './ui/router.js';
@@ -99,15 +99,24 @@ async function resetAll() {
   storage.flush();
 }
 
-/** Used by import in milestone 2. */
-export function importBackup(text) {
+/** Settings → data → import backup (§19.3). */
+async function importBackup() {
+  const text = await textPopup({ prompt: 'paste your backup below', placeholder: '{ … }', action: 'import' });
+  if (text === null) return;
   const next = parseBackup(text, new Date());
-  if (!next) { errorPopup(ERROR.invalidBackup); return false; }
+  if (!next) { await errorPopup(ERROR.invalidBackup); return; }
+  if (!(await confirm(CONFIRM.importBackup))) return;
   storage.unlock();
   applyResets(next, new Date());
   store.replace(next);
+  storage.flush();
   showMessage(MSG.backupImported);
-  return true;
+}
+
+/** Go to a section, optionally to one of its sub-tabs. */
+function navigate(section, tab) {
+  router.show(section);
+  if (tab) router.screen(section)?.selectTab?.(tab);
 }
 
 const ctx = {
@@ -115,7 +124,9 @@ const ctx = {
   message: showMessage,
   confirm,
   copyBackup,
+  importBackup,
   resetAll,
+  navigate,
   updateReady: () => !!waitingWorker,
   applyUpdate,
 };

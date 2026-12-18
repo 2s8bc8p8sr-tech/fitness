@@ -2,7 +2,7 @@
 // effect starts on pointerdown and ends on pointerup / pointercancel. Also
 // remembers the last touch point, where messages appear (§6.8).
 
-const PRESSABLE = '.btn, .seg-btn, .row-tap';
+const PRESSABLE = '.btn, .seg-btn, .row-tap, .menu-row';
 
 export const lastPointer = { x: 0, y: 0, time: 0 };
 
@@ -11,6 +11,11 @@ let active = null;
 function release() {
   active?.classList.remove('is-pressed');
   active = null;
+}
+
+/** End the press look early (a long press turned into a menu). */
+export function cancelPress() {
+  release();
 }
 
 export function installPress() {

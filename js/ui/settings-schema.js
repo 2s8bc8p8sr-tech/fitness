@@ -109,7 +109,7 @@ export function buildTabs(ctx) {
     {
       id: 'startDate', type: 'date', label: 'start date', desc: 'plan weeks count from the monday of this date',
       get: (s) => s.plan.startDate,
-      set: (s, v) => { s.plan.startDate = v; },
+      set: (s, v) => { s.plan.startDate = v; s.setup.startDate = true; },
     },
     {
       id: 'planWeek', type: 'text', label: 'plan week', desc: 'the week of the program you\u2019re on',
@@ -189,7 +189,10 @@ export function buildTabs(ctx) {
       id: 'copyBackup', type: 'action', label: 'copy backup', desc: 'copies all your data as text — keep it somewhere safe',
       button: 'copy', kind: 'standard', run: () => ctx.copyBackup(),
     },
-    { id: 'importBackup', type: 'action', label: 'import backup', desc: 'replace everything with a copied backup', button: 'import', kind: 'standard', enabled: () => false },
+    {
+      id: 'importBackup', type: 'action', label: 'import backup', desc: 'replace everything with a copied backup',
+      button: 'import', kind: 'standard', run: () => ctx.importBackup(),
+    },
     {
       id: 'lastBackup', type: 'text', label: 'last backup', desc: 'your data only lives on this phone',
       value: (s) => s.lastBackup ?? 'never',

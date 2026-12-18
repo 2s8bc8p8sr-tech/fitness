@@ -46,6 +46,8 @@ export function defaultState(now = new Date()) {
     // Checks carry the day / week they belong to; resets clear them (§8.1).
     checks: { day: appDay(now), week: weekKey(now), daily: {}, weekly: {} },
     ui: { lastSection: 'today' },
+    // First-run setup card (§18): which steps are finished.
+    setup: { startDate: false, groceries: false },
     lastBackup: null,
   };
 }

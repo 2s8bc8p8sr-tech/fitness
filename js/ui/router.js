@@ -50,6 +50,7 @@ export function createRouter({ host, screens, store }) {
   return {
     show,
     update,
+    screen: (name) => built.get(name),
     get current() { return current; },
   };
 }

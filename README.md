@@ -15,6 +15,8 @@ node tools/serve.js
 
 Then open http://localhost:8080 in Chrome, DevTools device mode, 420 × 912 with touch emulation.
 
+Every component on one page, for quick checks: http://localhost:8080/tools/components.html
+
 The service worker is off on localhost so edits show on a normal reload. To test offline and updates, open http://localhost:8080/?sw instead.
 
 ## Icons

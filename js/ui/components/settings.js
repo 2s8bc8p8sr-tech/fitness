@@ -11,6 +11,8 @@ import { createNumberField } from './numberfield.js';
 import { buildTabs } from '../settings-schema.js';
 import { isHex } from '../theme.js';
 import { CONFIRM, MSG } from '../strings.js';
+import { onLongPress } from './longpress.js';
+import { openMenu } from './menu.js';
 
 let lastTab = 'appearance';
 
@@ -111,6 +113,14 @@ function renderRow(def, ctx) {
   const { store, message } = ctx;
   const label = h('div.row-label', {}, def.label);
   const el = h('div.row', {}, label);
+  // Long press → reset to default (§17). Attached first so it can swallow
+  // the click that ends the hold before the row's own tap handler sees it.
+  if (def.reset) {
+    onLongPress(el, ({ x, y }) => openMenu({
+      x, y,
+      items: [{ label: 'reset to default', onSelect: () => store.update((s) => def.reset(s)) }],
+    }));
+  }
   let control = null;
   let wide = false;
   let refresh = () => {};
