@@ -294,8 +294,11 @@ button, .tap, .row-tap, .seg-btn {
 .switch::after {
   content: "";
   position: absolute;
-  top: calc(2 * var(--u) - 1px);
-  left: calc(2 * var(--u) - 1px);
+  /* Centered vertically inside the border; 2 px from the inner left edge,
+     so the 16 px travel ends 2 px from the inner right edge. */
+  top: 50%;
+  margin-top: calc(-6 * var(--u));
+  left: calc(2 * var(--u));
   width: calc(12 * var(--u));
   height: calc(12 * var(--u));
   border-radius: 50%;
