@@ -1,0 +1,71 @@
+// Service worker (spec §21.4): cache-first for every app file below.
+// Bump CACHE_VERSION on every publish. Old caches are deleted on activate.
+// A new version waits until the app's `reload` button sends "skipWaiting".
+
+const CACHE_VERSION = 'v1';
+const CACHE = `rtf-${CACHE_VERSION}`;
+
+const ASSETS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/styles.css',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'js/main.js',
+  'js/core/dates.js',
+  'js/core/state.js',
+  'js/ui/dom.js',
+  'js/ui/motion.js',
+  'js/ui/router.js',
+  'js/ui/settings-schema.js',
+  'js/ui/storage.js',
+  'js/ui/store.js',
+  'js/ui/strings.js',
+  'js/ui/theme.js',
+  'js/ui/components/message.js',
+  'js/ui/components/numberfield.js',
+  'js/ui/components/popup.js',
+  'js/ui/components/press.js',
+  'js/ui/components/segmented.js',
+  'js/ui/components/settings.js',
+  'js/ui/components/toolbar.js',
+  'js/ui/screens/food.js',
+  'js/ui/screens/health.js',
+  'js/ui/screens/tabbed.js',
+  'js/ui/screens/timeline.js',
+  'js/ui/screens/today.js',
+  'js/ui/screens/train.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('rtf-') && key !== CACHE) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    if (request.mode === 'navigate') {
+      const shell = await caches.match('index.html');
+      if (shell) return shell;
+    }
+    return fetch(request);
+  })());
+});

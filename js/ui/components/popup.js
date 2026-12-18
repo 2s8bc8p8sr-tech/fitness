@@ -1,0 +1,57 @@
+// Confirmation and error popups (spec §6.10, §22.2, §22.3): centered over a
+// black 0.10 backdrop; tapping the backdrop is the same as cancel.
+
+import { h } from '../dom.js';
+import { popIn, popOut, fadeIn, fadeOut } from '../motion.js';
+
+function layer() {
+  return document.getElementById('layer');
+}
+
+function open(buildPanel, onBackdrop) {
+  const backdrop = h('div.backdrop.over');
+  const panel = buildPanel();
+  panel.classList.add('panel', 'popup');
+  panel.setAttribute('role', 'alertdialog');
+  backdrop.append(panel);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) onBackdrop(); });
+  layer().append(backdrop);
+  fadeIn(backdrop, 'popupOpen');
+  popIn(panel, 'center');
+  panel.querySelector('button')?.focus({ preventScroll: true });
+  return async function close() {
+    backdrop.style.pointerEvents = 'none';
+    await Promise.all([popOut(panel), fadeOut(backdrop, 'popupClose')]);
+    backdrop.remove();
+  };
+}
+
+/** Ask first (§3.9). Resolves true for the action, false for cancel. */
+export function confirm({ question, action, kind = 'destructive' }) {
+  return new Promise((resolve) => {
+    let close;
+    const done = (result) => { close(); resolve(result); };
+    close = open(() => h('div', {},
+      h('p', {}, question),
+      h('div.popup-buttons', {},
+        h(`button.btn.${kind}`, { type: 'button', onclick: () => done(true) }, action),
+        h('button.btn', { type: 'button', onclick: () => done(false) }, 'cancel'),
+      ),
+    ), () => done(false));
+  });
+}
+
+/** Error popup with `ok`, and optionally one extra button that doesn't close it. */
+export function errorPopup(message, extra) {
+  return new Promise((resolve) => {
+    let close;
+    const done = () => { close(); resolve(); };
+    close = open(() => h('div', {},
+      h('p', {}, message),
+      h('div.popup-buttons', {},
+        extra ? h('button.btn', { type: 'button', onclick: extra.onClick }, extra.label) : null,
+        h('button.btn.primary', { type: 'button', onclick: done }, 'ok'),
+      ),
+    ), done);
+  });
+}

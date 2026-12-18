@@ -1,0 +1,11 @@
+{
+  "name": "road-to-fitness",
+  "private": true,
+  "type": "module",
+  "description": "No dependencies. This file only marks the .js files as ES modules for Node.",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node tools/validate-data.js",
+    "serve": "node tools/serve.js"
+  }
+}

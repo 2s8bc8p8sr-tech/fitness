@@ -1,0 +1,44 @@
+// User-facing texts shared across screens (spec §22). Lowercase, except
+// confirmation questions and error popups, which are sentence case.
+
+export const MSG = {
+  bought: 'bought',
+  addedToShopping: 'added to shopping list',
+  enjoy: 'enjoy — 1 portion used',
+  prepDone: (n) => `prep done — ${n} portions stored`,
+  weekRepeated: 'week repeated',
+  programChanged: 'program changed',
+  programRestarted: 'program restarted',
+  nextSet: 'next set',
+  workoutDone: 'workout done',
+  runDone: 'run done',
+  firstPullUp: 'first pull-up — nice',
+  nextTime: (kg) => `next time — ${kg} kg`,
+  timeSet: (hhmm) => `time set to ${hhmm}`,
+  backupCopied: 'backup copied',
+  backupImported: 'backup imported',
+  copied: 'copied',
+  firstWeighIn: 'first weigh-in saved',
+  thrownOut: 'thrown out',
+  noSwaps: 'no swaps available',
+  locked: 'locked — unlocks after week 10',
+  needsHandles: 'needs dumbbell handles',
+  copyFailed: 'couldn\u2019t copy',
+};
+
+export const CONFIRM = {
+  repeatWeek: { question: 'Repeat this week?', action: 'repeat', kind: 'primary' },
+  restartProgram: { question: 'Restart the program from week 1?', action: 'restart', kind: 'destructive' },
+  finishSetsLeft: { question: 'Finish with sets left?', action: 'finish', kind: 'primary' },
+  throwOut: { question: 'Throw out this food?', action: 'throw out', kind: 'destructive' },
+  deleteEntry: { question: 'Delete this entry?', action: 'delete', kind: 'destructive' },
+  resetTimeline: { question: 'Reset the timeline to the suggested times?', action: 'reset', kind: 'destructive' },
+  resetTab: { question: 'Reset this tab to its defaults?', action: 'reset', kind: 'destructive' },
+  importBackup: { question: 'Import this backup? It replaces everything in the app.', action: 'import', kind: 'destructive' },
+  resetAll: { question: 'Reset all data? This can\u2019t be undone.', action: 'reset', kind: 'destructive' },
+};
+
+export const ERROR = {
+  invalidBackup: 'This isn\u2019t a valid backup.',
+  unreadable: 'Saved data couldn\u2019t be read. Copy it before doing anything else.',
+};

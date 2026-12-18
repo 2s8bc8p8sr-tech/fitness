@@ -1,0 +1,424 @@
+/* road to fitness: tokens, components and motion (spec §4–§6).
+   Colors, radius, shadows, ui scale and durations are written onto :root by
+   js/ui/theme.js and js/ui/motion.js; the values here are the light-theme
+   defaults so the first paint already looks right. */
+
+:root {
+  /* one ui-scale unit: 1px at 100 % (§4.3 ui scale) */
+  --u: 1px;
+  --r: 6px;
+  --r1: max(0px, calc(var(--r) - 1px));
+  --r2: max(0px, calc(var(--r) - 2px));
+
+  --c-bg: #FFFFFF;
+  --c-panel: #FFFFFF;
+  --c-details: #3A3A3A;
+  --c-text: #000000;
+  --c-disabled: #A0A0A0;
+  --c-destructive: #D32F2F;
+  --c-primary: #2E8B57;
+  --c-outside: #F0F0F0;
+  --c-press: rgba(58, 58, 58, 0.12);
+  --c-press-destructive: rgba(211, 47, 47, 0.12);
+  --c-selection: rgba(58, 58, 58, 0.25);
+  --c-strip: rgba(58, 58, 58, 0.06);
+  --c-on-color: #FFFFFF;
+
+  --shadow-panel: 0 2px 8px 0 rgba(0, 0, 0, 0.22);
+  --shadow-lifted: 0 8px 22px 0 rgba(0, 0, 0, 0.33);
+  --glow-primary: 0 0 10px 0 rgba(46, 139, 87, 0.45);
+  --glow-destructive: 0 0 10px 0 rgba(211, 47, 47, 0.45);
+  --glow-details: 0 0 10px 0 rgba(58, 58, 58, 0.45);
+
+  --ease: cubic-bezier(0.33, 1, 0.68, 1);
+  --d-pressIn: 60ms; --d-pressOut: 60ms; --d-glowIn: 150ms; --d-glowOut: 150ms;
+  --d-popupOpen: 150ms; --d-popupClose: 100ms; --d-slide: 180ms; --d-switch: 150ms;
+  --d-relayout: 180ms; --d-appear: 150ms; --d-disappear: 120ms; --d-theme: 250ms;
+  --d-enable: 120ms; --d-messageIn: 120ms; --d-messageOut: 300ms; --d-flash: 400ms;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --edge: calc(12 * var(--u));
+  --tap: calc(44 * var(--u));
+  --toolbar-h: calc(var(--tap) + 4px);
+
+  --fs-ui: calc(15 * var(--u));
+  --fs-small: calc(13 * var(--u));
+  --fs-input: max(16px, calc(16 * var(--u)));
+}
+
+/* Before js/ui/theme.js runs, "follow system" in dark mode starts dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #1E1E1E; --c-panel: #252525; --c-details: #BDBDBD; --c-text: #EDEDED;
+    --c-disabled: #6B6B6B; --c-destructive: #FF6B6B; --c-primary: #4CAF50; --c-outside: #161616;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html {
+  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
+  font-size: var(--fs-ui);
+  line-height: 1.3;
+  color: var(--c-text);
+  background: var(--c-outside);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--c-outside);
+}
+
+::selection { background: var(--c-selection); }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* Touch first (§3.10): no double-tap zoom, no selection or callout on controls. */
+button, .tap, .row-tap, .seg-btn {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+/* Theme crossfade: every color animates for one theme change (§5.2). */
+.theme-fading *, .theme-fading *::before, .theme-fading *::after, .theme-fading body {
+  transition-property: color, background-color, border-color, box-shadow, fill !important;
+  transition-duration: var(--d-theme) !important;
+  transition-timing-function: var(--ease) !important;
+}
+
+/* ---------- layout ---------- */
+
+#screen {
+  padding:
+    calc(var(--safe-t) + var(--edge) + var(--tap) + 2px + calc(8 * var(--u)))
+    calc(var(--safe-r) + var(--edge))
+    calc(var(--safe-b) + var(--edge) + var(--toolbar-h) + var(--edge))
+    calc(var(--safe-l) + var(--edge));
+}
+
+.section { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.section[hidden] { display: none; }
+
+/* ---------- floating panels ---------- */
+
+.panel, .card, #toolbar, #corner {
+  background: var(--c-panel);
+  border: 1px solid var(--c-details);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-panel);
+}
+
+.card { padding: var(--edge); display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+  min-height: calc(20 * var(--u));
+}
+
+.heading {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--c-disabled);
+}
+
+.secondary { font-size: var(--fs-small); color: var(--c-disabled); }
+.display-only { opacity: 0.6; }
+
+/* ---------- buttons (§6.1) ---------- */
+
+.btn {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--fs-ui);
+  white-space: nowrap;
+  transition:
+    transform var(--d-pressOut) var(--ease),
+    background-color var(--d-pressOut) var(--ease),
+    box-shadow var(--d-glowOut) var(--ease),
+    color var(--d-enable) var(--ease);
+}
+.btn.is-pressed {
+  transform: scale(0.96);
+  background-color: var(--c-press);
+  transition-duration: var(--d-pressIn), var(--d-pressIn), var(--d-glowIn), var(--d-enable);
+}
+.btn.primary { background: var(--c-primary); color: var(--c-on-color); box-shadow: var(--glow-primary); }
+.btn.destructive { background: var(--c-destructive); color: var(--c-on-color); box-shadow: var(--glow-destructive); }
+.btn.selected { background: var(--c-details); color: var(--c-panel); box-shadow: var(--glow-details); }
+.btn:disabled, .btn[aria-disabled="true"] { color: var(--c-disabled); cursor: default; }
+.btn.primary:disabled, .btn.destructive:disabled { background: var(--c-disabled); color: var(--c-on-color); box-shadow: none; }
+.btn.small { min-height: calc(32 * var(--u)); min-width: calc(32 * var(--u)); }
+
+/* ---------- segmented rows (§6.5) and the toolbar (§6.2) ---------- */
+
+.seg {
+  position: relative;
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+.seg.wrap { flex-wrap: wrap; }
+
+.seg-btn {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: var(--tap);
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--fs-ui);
+  white-space: nowrap;
+  transition: color var(--d-slide) var(--ease);
+}
+.seg-btn.selected { color: var(--c-panel); }
+.seg-btn.locked { color: var(--c-disabled); }
+
+/* Grouped press: a fill that grows from 0.92 to 1 while fading in (§6.1). */
+.seg-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--c-press);
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity var(--d-pressOut) var(--ease), transform var(--d-pressOut) var(--ease);
+}
+.seg-btn.is-pressed:not(.selected)::before {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: var(--d-pressIn);
+}
+
+.seg-hl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--r1);
+  background: var(--c-details);
+  box-shadow: var(--glow-details);
+  pointer-events: none;
+  transition:
+    transform var(--d-slide) var(--ease),
+    width var(--d-slide) var(--ease),
+    height var(--d-slide) var(--ease),
+    background-color var(--d-enable) var(--ease);
+}
+.seg.disabled .seg-hl { background: var(--c-disabled); box-shadow: none; }
+.seg.disabled .seg-btn { color: var(--c-disabled); }
+.seg.disabled .seg-btn.selected { color: var(--c-panel); }
+.seg-hl.no-anim { transition: none; }
+
+#toolbar {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(var(--safe-b) + var(--edge));
+  transform: translateX(-50%);
+  padding: 1px;
+}
+#toolbar .seg { gap: 0; }
+#toolbar .seg-btn {
+  flex: none;
+  width: var(--cell-w, auto);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- corner button (§6.3) ---------- */
+
+#corner {
+  position: fixed;
+  z-index: 20;
+  top: calc(var(--safe-t) + var(--edge));
+  right: calc(var(--safe-r) + var(--edge));
+  padding: 1px;
+}
+#corner .btn { border-radius: var(--r1); }
+
+/* ---------- switch (§6.6) ---------- */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: calc(34 * var(--u));
+  height: calc(18 * var(--u));
+  border: 1px solid var(--c-details);
+  border-radius: calc(9 * var(--u));
+  background: var(--c-panel);
+  transition: background-color var(--d-switch) var(--ease), border-color var(--d-switch) var(--ease), opacity var(--d-enable) var(--ease);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: calc(2 * var(--u) - 1px);
+  left: calc(2 * var(--u) - 1px);
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+  border-radius: 50%;
+  background: var(--c-details);
+  transition: transform var(--d-switch) var(--ease), background-color var(--d-switch) var(--ease);
+}
+.switch.on { background: var(--c-primary); border-color: var(--c-primary); }
+.switch.on::after { transform: translateX(calc(16 * var(--u))); background: #FFFFFF; }
+
+/* ---------- inputs and number fields (§6.11) ---------- */
+
+.input {
+  min-height: var(--tap);
+  padding: calc(6 * var(--u)) calc(8 * var(--u));
+  border: 1px solid var(--c-details);
+  border-radius: var(--r1);
+  background: var(--c-panel);
+  color: var(--c-text);
+  font-size: var(--fs-input);
+}
+.input:disabled { color: var(--c-disabled); border-color: var(--c-disabled); }
+.input.search { width: 100%; }
+
+.numfield { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.numfield .input { width: calc(76 * var(--u)); text-align: right; }
+
+.colorctl { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.colorctl .input { width: calc(110 * var(--u)); text-transform: uppercase; }
+.swatch {
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid var(--c-details);
+  border-radius: var(--r1);
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.swatch::-webkit-color-swatch { border: 0; border-radius: var(--r2); }
+
+/* ---------- popups, backdrop, title strip (§6.10, §6.12) ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-t) + var(--edge)) calc(var(--safe-r) + var(--edge)) calc(var(--safe-b) + var(--edge)) calc(var(--safe-l) + var(--edge));
+  overscroll-behavior: none;
+}
+.backdrop.over { z-index: 60; }
+
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  padding-left: var(--edge);
+  background: var(--c-strip);
+  border-bottom: 1px solid var(--c-details);
+  border-radius: var(--r1) var(--r1) 0 0;
+  font-size: var(--fs-small);
+  color: var(--c-disabled);
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  padding: calc(10 * var(--u)) var(--edge);
+  max-width: calc(360 * var(--u));
+  width: 100%;
+}
+.popup-buttons { display: flex; justify-content: flex-end; gap: calc(6 * var(--u)); }
+
+/* ---------- settings (§17) ---------- */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: calc(560 * var(--u));
+  overflow: hidden;
+}
+.settings-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+}
+.settings-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+  padding: calc(6 * var(--u)) var(--edge);
+  border-top: 1px solid var(--c-details);
+}
+.settings-group { display: flex; flex-direction: column; }
+.settings-group > .heading { padding: calc(6 * var(--u)) 0 calc(2 * var(--u)); }
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--edge);
+  row-gap: calc(4 * var(--u));
+  padding: calc(8 * var(--u)) 0;
+  border-top: 1px solid color-mix(in srgb, var(--c-disabled) 45%, transparent);
+}
+.settings-group > .row:first-of-type { border-top: 0; }
+.row-label { transition: color var(--d-enable) var(--ease); }
+.row-label.changed { font-weight: 700; }
+.row-control { justify-self: end; }
+.row-wide { grid-column: 1 / -1; justify-self: stretch; }
+.row-desc { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--c-disabled); }
+.row.disabled .row-label { color: var(--c-disabled); }
+.row.disabled .switch { opacity: 0.4; }
+.row-value { opacity: 0.6; }
+
+/* ---------- messages (§6.8) ---------- */
+
+.message {
+  position: fixed;
+  z-index: 80;
+  left: 0;
+  top: 0;
+  padding: calc(4 * var(--u)) calc(8 * var(--u));
+  pointer-events: none;
+  white-space: nowrap;
+}
