@@ -20,6 +20,11 @@ import { createTimeline } from './ui/screens/timeline.js';
 import { createHealth } from './ui/screens/health.js';
 import { MSG, CONFIRM, ERROR } from './ui/strings.js';
 
+// Home-screen app on iOS: navigator.standalone is the reliable signal there.
+if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+  document.documentElement.classList.add('standalone');
+}
+
 // ---------- state ----------
 
 const loaded = storage.load(new Date());

@@ -27,3 +27,5 @@ One line per decision, with the reason.
 - New message `couldn't copy` when the clipboard refuses: otherwise a failed copy looks like success.
 - In the installed app, the settings button, the first card and panels sit 16 px lower than §6.3 says: iOS 26+ blurs a band below the status bar that web pages can't turn off, and it blurred the top of the settings button (seen on iPhone Air, iOS 27.2.1).
 - Git commits use a generic local identity until the GitHub account exists, then the GitHub noreply address: the repository is public and must not hold personal data (§0.8).
+- The service worker downloads files with `cache: 'reload'`: GitHub Pages sends `max-age=600`, so an update published within 10 minutes of the last visit was cached with old files (seen with v2).
+- Home-screen mode is also detected with `navigator.standalone` (adds a `standalone` class): a backup in case iOS doesn't match the `display-mode: standalone` media query.

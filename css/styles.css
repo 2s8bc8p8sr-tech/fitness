@@ -65,6 +65,8 @@
 @media (display-mode: standalone) {
   :root { --top-extra: 16px; }
 }
+/* Same, for iOS versions where the media query doesn't match (set by main.js). */
+:root.standalone { --top-extra: 16px; }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
