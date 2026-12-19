@@ -6,8 +6,9 @@ import { recipes } from '../data/recipes.js';
 import { prepPlans } from '../data/prepplans.js';
 import { exercises, PATTERNS } from '../data/exercises.js';
 import { programs, trainingExtras } from '../data/programs.js';
+import { runPlans } from '../data/runplans.js';
 
 export const FOOD = { ingredients, components, recipes, prepPlans };
-export const TRAINING = { exercises, programs, extras: trainingExtras };
+export const TRAINING = { exercises, programs, extras: trainingExtras, runPlans };
 export { PATTERNS };
 export { SECTIONS as STORE_SECTIONS, STORAGE_NOTE };

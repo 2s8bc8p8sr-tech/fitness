@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import * as T from '../js/core/training.js';
 import { exercises } from '../js/data/exercises.js';
 import { programs, trainingExtras } from '../js/data/programs.js';
+import { runPlans } from '../js/data/runplans.js';
 import { defaultState } from '../js/core/state.js';
 import { startClock, pauseClock, resumeClock, elapsed, positionAt, seekClock, totalMs } from '../js/core/intervals.js';
 
-const data = { exercises, programs, extras: trainingExtras };
+const data = { exercises, programs, extras: trainingExtras, runPlans };
 const fresh = (program = 'core-ab') => {
   const s = defaultState(new Date(2026, 0, 5, 12));
   s.settings.program = program;

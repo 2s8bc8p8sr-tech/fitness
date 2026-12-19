@@ -100,3 +100,18 @@ Additions to the spec that you approved: quality-of-life links across food.
 - Added the unit `per side` for one-arm exercises.
 - The plate calculator opens from the `plates` button, because tapping the number itself lets you type it (§6.11).
 - New messages: `exercise swaps reset`, `mobility done`, `moved to sat`, `no other days left this week`. After `yes` with no heavier load, the message is the next hint, e.g. `next time — tempo — take 3 s to lower`.
+
+## Milestone 5: running
+
+- The totals in §13.1 count the last walk too (6 × 3 min = 18 min), so every run/walk repeat ends with its walk, then the cool-down starts.
+- Week 10 ends with 25 min nonstop: it's the last run of that week, also after moving runs. From week 11, couch to 25 min stays at 25 min nonstop.
+- `base` and `5k goal` start at their own week 1 in the week you choose them. Base long runs go 25, 30, 35, 40, then stay at 45 min.
+- The 5k goal is timed, because the app has no GPS. Its last run is called `5 km run` and lasts 40 min: pick a 5 km route and tap `end` when you finish. After week 6 it keeps easy runs of 30 to 35 min.
+- The 5k interval run is on Thursday, or Wednesday in phase 2 (instead of the easy 25 min). It starts with 5 easy minutes. New spoken cues: `run faster`, `run easy`.
+- When halfway falls on an interval change, one cue says both: `halfway, run now`.
+- `end` asks `End this run?` first (new confirmation). Ending during the cool-down counts as done without asking; ending earlier doesn't.
+- `×` pauses the run, and the card then offers `continue` for the rest of that day. After a reload in the middle of a run, the app goes straight back to it. A run that ended more than 30 min ago without the app open is dropped, not marked as done.
+- The run screen has a `pocket mode` button to lock it again. A hold is canceled if the finger moves more than 30 px.
+- The reflective note shows on every weekday run, since the app doesn't know the sunset time.
+- The wake-lock notice is a one-time popup with `ok`, because a 2 s message is too short to read.
+- `mark as done` stays on the run card for runs done without the app.

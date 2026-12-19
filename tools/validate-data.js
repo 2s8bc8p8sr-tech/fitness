@@ -216,6 +216,20 @@ function validateTraining({ exercises = [], programs = [], trainingExtras: extra
   }
 }
 
+function validateRuns(runPlans, errors) {
+  if (runPlans.length !== 3) errors.push(`runPlans: ${runPlans.length} plans, need 3`);
+  for (const p of runPlans) {
+    const weeks = [...(p.weeks ?? []), ...(p.after ? [p.after] : [])];
+    for (const w of weeks) for (const role of ['easy', 'quality', 'long']) if (!w[role]) errors.push(`runPlans: "${p.id}" has a week without its ${role} run`);
+    const runs = [...(p.stages ?? []), ...(p.final ? [p.final] : []), ...weeks.flatMap((w) => Object.values(w))];
+    if (!runs.length) errors.push(`runPlans: "${p.id}" has no runs`);
+    for (const r of runs) {
+      const ok = r.fast ? r.fast > 0 && r.easy > 0 && r.times > 0 : r.run > 0 && (!r.walk || r.times > 0);
+      if (!ok) errors.push(`runPlans: "${p.id}" has a run with bad times`);
+    }
+  }
+}
+
 /** Returns a list of error strings; empty means valid. */
 export function validate(data) {
   const errors = [];
@@ -224,6 +238,7 @@ export function validate(data) {
   }
   if (data.recipes || data.ingredients || data.prepPlans || data.components) validateFood(data, errors);
   if (data.programs && data.trainingExtras) validateTraining(data, errors);
+  if (data.runPlans) validateRuns(data.runPlans, errors);
   return errors;
 }
 

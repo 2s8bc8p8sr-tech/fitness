@@ -8,6 +8,8 @@ import { defaultSettings, HABITS } from '../core/state.js';
 import { planWeek, weekKey } from '../core/dates.js';
 import { THEMES, COLOR_KEYS, resolveColors, systemDark } from './theme.js';
 import { MSG, CONFIRM } from './strings.js';
+import { chooseRunPlan } from '../core/runs.js';
+import { unlock, beep, speak } from './audio.js';
 
 const DEFAULTS = defaultSettings();
 
@@ -145,6 +147,7 @@ export function buildTabs(ctx) {
     }),
     setting('runPlan', {
       id: 'runPlan', type: 'choice', label: 'run plan', desc: 'your running progression',
+      set: (s, v) => chooseRunPlan(s, v, currentWeek(s)),
       options: (s) => [
         { value: 'c25', label: 'couch to 25 min' },
         { value: 'base', label: 'base', locked: !phase2Open(s) },
@@ -183,7 +186,8 @@ export function buildTabs(ctx) {
   const sound = [
     setting('voiceCues', { id: 'voiceCues', type: 'switch', label: 'voice cues', desc: 'spoken cues during runs' }),
     setting('beeps', { id: 'beeps', type: 'switch', label: 'beeps', desc: 'short tones before cues and at the end of timers' }),
-    { id: 'soundTest', type: 'action', label: 'sound test', desc: 'plays a beep and says sound test', button: 'test', kind: 'standard', enabled: () => false },
+    { id: 'soundTest', type: 'action', label: 'sound test', desc: 'plays a beep and says sound test', button: 'test', kind: 'standard',
+      run: () => { unlock(); beep(); speak('sound test'); } },
   ];
 
   const data = [

@@ -1,7 +1,7 @@
 // Training engine (spec §11, §12): which session is on which day, what each
 // session contains this week, swaps, equipment and unlocks. Pure functions.
 //
-// data = { exercises, programs, extras }
+// data = { exercises, programs, extras, runPlans }
 //
 // A planned session or run is identified by its origin: the day (0–6) the
 // program puts it on. Moving it to another day keeps the origin, so its sets
@@ -12,6 +12,7 @@
 
 import { toggleCell } from './cells.js';
 import { applyTop } from './progression.js';
+import { plannedRun, runDetail } from './runs.js';
 
 export const PHASE2_WEEK = 11;
 
@@ -72,7 +73,7 @@ export function baseSchedule(program, week) {
     for (const [day, session] of Object.entries(lifts.fixed)) days[day] = { type: 'lift', session };
   }
   for (const r of program.runs) {
-    if (week >= (r.fromWeek ?? 1)) days[r.day] = { type: 'run', name: r.name ?? 'run', detail: r.detail ?? '', optional: !!r.optional };
+    if (week >= (r.fromWeek ?? 1)) days[r.day] = { type: 'run', name: r.name ?? 'run', role: r.role, minutes: r.minutes, optional: !!r.optional };
   }
   return days;
 }
@@ -99,6 +100,15 @@ export function weekSchedule(state, data, week) {
       name: item.type === 'lift' ? getSession(data, session).name : item.name,
     });
   });
+  // Runs are filled in last: week 10 ends with a nonstop run, wherever the
+  // week's last run was moved to.
+  const runs = days.flatMap((d) => d.items).filter((i) => i.type === 'run');
+  const last = runs.findLast((i) => !i.optional);
+  for (const item of runs) {
+    item.run = plannedRun(state, data.runPlans, week, item, item === last);
+    item.name = item.run.name ?? item.name;
+    item.detail = runDetail(item.run);
+  }
   return days;
 }
 

@@ -3,7 +3,8 @@
 // Days: 0 = monday … 6 = sunday.
 // lifts.alternate: two sessions that take turns on lifts.days, a/b/a in odd plan
 //   weeks and b/a/b in even ones. lifts.fixed: { day: sessionId }.
-// runs: [{ day, fromWeek?, name?, detail?, optional? }]
+// runs: [{ day, role, fromWeek?, name?, minutes?, optional? }]. role picks the
+//   run from the run plan (easy, quality, long); minutes sets an easy run.
 //
 // An entry is one exercise slot of a session:
 //   { id, exercise, reps: [low, high] | 'max', sets? } or
@@ -12,7 +13,7 @@
 //   1–2 and 3 from week 3). A circuit does one set of everything per round.
 // short: the 20-minute session that replaces this one for a day.
 
-const CORE_RUNS = [{ day: 1 }, { day: 3, fromWeek: 5 }, { day: 5 }];
+const CORE_RUNS = [{ day: 1, role: 'easy' }, { day: 3, role: 'quality', fromWeek: 5 }, { day: 5, role: 'long' }];
 
 export const programs = [
   {
@@ -117,9 +118,9 @@ export const programs = [
     unlockWeek: 11,
     lifts: { fixed: { 0: 'upper-a', 1: 'lower-a', 3: 'upper-b', 4: 'lower-b' } },
     runs: [
-      { day: 2, name: 'easy run', detail: '25 min' },
-      { day: 5, name: 'long run' },
-      { day: 6, name: 'easy run', detail: '20 min', optional: true },
+      { day: 2, role: 'quality', name: 'easy run' },
+      { day: 5, role: 'long', name: 'long run' },
+      { day: 6, role: 'easy', name: 'easy run', minutes: 20, optional: true },
     ],
     sessions: [
       {

@@ -35,12 +35,20 @@ export const CONFIRM = {
   restartProgram: { question: 'Restart the program from week 1?', action: 'restart', kind: 'destructive' },
   finishSetsLeft: { question: 'Finish with sets left?', action: 'finish', kind: 'primary' },
   hitTop: { question: 'hit the top of the range on every set?', action: 'yes', kind: 'primary', cancel: 'no' },
+  endRun: { question: 'End this run?', action: 'end', kind: 'destructive' },
   throwOut: { question: 'Throw out this food?', action: 'throw out', kind: 'destructive' },
   deleteEntry: { question: 'Delete this entry?', action: 'delete', kind: 'destructive' },
   resetTimeline: { question: 'Reset the timeline to the suggested times?', action: 'reset', kind: 'destructive' },
   resetTab: { question: 'Reset this tab to its defaults?', action: 'reset', kind: 'destructive' },
   importBackup: { question: 'Import this backup? It replaces everything in the app.', action: 'import', kind: 'destructive' },
   resetAll: { question: 'Reset all data? This can\u2019t be undone.', action: 'reset', kind: 'destructive' },
+};
+
+export const NOTICE = {
+  runIntro: 'Keep the app open during runs. iPhone pauses web apps when the screen locks, so the app keeps the screen on and uses pocket mode instead.',
+  wakeLock: 'screen may turn off — set auto-lock to never during runs',
+  pace: 'easy — you could talk in full sentences',
+  reflective: 'wear something reflective or a light',
 };
 
 export const ERROR = {

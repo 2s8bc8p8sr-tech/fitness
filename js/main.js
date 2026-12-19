@@ -20,6 +20,7 @@ import { createTimeline } from './ui/screens/timeline.js';
 import { createHealth } from './ui/screens/health.js';
 import { MSG, CONFIRM, ERROR } from './ui/strings.js';
 import { initTimers } from './ui/timers.js';
+import { restoreRun } from './ui/screens/run.js';
 
 // Home-screen app on iOS: navigator.standalone is the reliable signal there.
 if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
@@ -173,6 +174,8 @@ motion.configure(store.get().settings);
 theme.apply(store.get().settings);
 router.show(store.get().ui.lastSection, false);
 toolbar.update(visibleSections(store.get()), router.current);
+
+restoreRun(ctx);
 
 // Follow-system theme and reduce motion switch live.
 theme.onSystemThemeChange(() => render(store.get()));

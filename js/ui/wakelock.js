@@ -1,7 +1,7 @@
 // Keep the screen on (spec §13.6) during cook mode, and later runs and
 // workouts. The lock is dropped by the system when the app is hidden, so it is
 // requested again when the app becomes visible. Best effort: where the API is
-// missing nothing happens (the one-time notice arrives with runs).
+// missing nothing happens (the run screen shows a one-time notice).
 
 let wanted = 0;
 let sentinel = null;
@@ -15,6 +15,8 @@ async function request() {
     sentinel = null;
   }
 }
+
+export const wakeLockSupported = () => 'wakeLock' in navigator;
 
 /** Hold the lock until the returned function is called. */
 export function keepAwake() {

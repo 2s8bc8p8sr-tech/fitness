@@ -13,7 +13,8 @@ import { onLongPress } from './components/longpress.js';
 import { TRAINING } from './content.js';
 import { openWorkout } from './screens/workout.js';
 import { openMobility } from './screens/mobility.js';
-import { MSG } from './strings.js';
+import { openRun, hasSavedRun } from './screens/run.js';
+import { MSG, NOTICE } from './strings.js';
 
 /** The app day, its weekday (0 = monday) and the plan week. */
 export function trainingNow(state, now = new Date()) {
@@ -97,6 +98,16 @@ export function createTrainingToday(ctx, heading) {
       item.canShorten && !item.done ? h('div.btn-row.wide', {}, short.el) : null);
   }
 
+  function runRow(state, item, week) {
+    const notes = [itemDetail(state, item, week), item.run.note, item.run.fast ? '' : NOTICE.pace,
+      item.day < 5 ? NOTICE.reflective : ''].filter(Boolean); // weekday evenings are dark in winter (§13.7)
+    return h('div.item', { 'data-origin': String(item.origin) },
+      h('span', {}, item.name, item.done ? null : notes.map((n) => h('span.meta', {}, n))),
+      item.done ? doneButton(item)
+        : button('.primary', hasSavedRun(state, item.origin) ? 'continue' : 'start', () => openRun(ctx, item.origin)),
+      item.done ? null : h('div.btn-row.wide', {}, doneButton(item)));
+  }
+
   const mobilityRow = (state) => h('div.item', {},
     h('span', {}, 'mobility', h('span.meta', {}, state.checks.daily.mobility ? 'done today' : '≈ 10 min · timed stretches')),
     button(state.checks.daily.mobility ? '' : '.outline', state.checks.daily.mobility ? 'again' : 'start', () => openMobility(ctx)));
@@ -107,9 +118,7 @@ export function createTrainingToday(ctx, heading) {
     const rows = [];
     for (const item of items) {
       if (item.type === 'lift') { rows.push(liftRow(state, item, week)); continue; }
-      const detail = itemDetail(state, item, week);
-      rows.push(h('div.item', { 'data-origin': String(item.origin) },
-        h('span', {}, item.name, detail ? h('span.meta', {}, detail) : null), doneButton(item)));
+      rows.push(runRow(state, item, week));
     }
     if (!items.length) {
       const suggestion = restSuggestion(week);

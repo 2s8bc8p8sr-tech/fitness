@@ -608,3 +608,37 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
 .rest-text { flex: 1; font-variant-numeric: tabular-nums; font-weight: 600; }
 .plate-result { font-size: calc(17 * var(--u)); }
 .row.row-tap { margin: 0; width: 100%; padding-left: 0; padding-right: 0; }
+
+/* ---------- runs and pocket mode (milestone 5) ---------- */
+
+.run { display: flex; flex-direction: column; gap: calc(10 * var(--u)); padding-top: calc(24 * var(--u)); align-items: center; text-align: center; }
+.run-name { font-size: var(--fs-ui); }
+/* Above everything but the flash, so no tap gets through. */
+.pocket {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  background: var(--c-bg);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Grows around the finger for the 1 s hold (HOLD_MS in run.js). */
+.pocket-ring {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  border: 6px solid var(--c-details);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.3);
+  pointer-events: none;
+}
+.pocket-ring.growing { opacity: 1; transform: scale(1); transition: transform 1s linear; }

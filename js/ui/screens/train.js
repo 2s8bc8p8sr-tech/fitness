@@ -2,8 +2,9 @@
 
 import { h, card } from '../dom.js';
 import { WEEKDAYS } from '../../core/dates.js';
-import { weekSchedule, isUnlocked, activeProgram, isOwned, PHASE2_WEEK } from '../../core/training.js';
+import { weekSchedule, isUnlocked, activeProgram, isOwned } from '../../core/training.js';
 import { EXTRA_PLATES, kgText } from '../../core/progression.js';
+import { activeRunPlan, chooseRunPlan } from '../../core/runs.js';
 import { createTabbedSection } from './tabbed.js';
 import { createSegmented } from '../components/segmented.js';
 import { createNumberField } from '../components/numberfield.js';
@@ -11,12 +12,6 @@ import { TRAINING, PATTERNS } from '../content.js';
 import { createTrainingToday, trainingNow, itemDetail, attachMoveMenu } from '../training-ui.js';
 import { exerciseRow } from './exercise.js';
 import { MSG, CONFIRM } from '../strings.js';
-
-const RUN_PLANS = [
-  { value: 'c25', label: 'couch to 25 min' },
-  { value: 'base', label: 'base', late: true },
-  { value: '5k', label: '5k goal', late: true },
-];
 
 /** The week as rows: `mon — strength a — done`. Long press moves an item. */
 function createWeekList(ctx, { details }) {
@@ -58,13 +53,15 @@ function createProgramPane(ctx) {
     ctx.message(MSG.weekRepeated);
   });
 
-  const picker = (label, options, key, message) => createSegmented({
-    options, value: store.get().settings[key], wrap: true, label,
-    onChange: (v) => { store.update((s) => { s.settings[key] = v; }); if (message) ctx.message(message); },
+  const picker = (label, plans, onChange) => createSegmented({
+    options: plans.map((p) => ({ value: p.id, label: p.name })), value: plans[0].id, wrap: true, label, onChange,
     onLocked: () => ctx.message(MSG.locked),
   });
-  const program = picker('program', TRAINING.programs.map((p) => ({ value: p.id, label: p.name })), 'program', MSG.programChanged);
-  const runPlan = picker('run plan', RUN_PLANS, 'runPlan');
+  const program = picker('program', TRAINING.programs, (v) => {
+    store.update((s) => { s.settings.program = v; });
+    ctx.message(MSG.programChanged);
+  });
+  const runPlan = picker('run plan', TRAINING.runPlans, (v) => store.update((s) => chooseRunPlan(s, v, trainingNow(s).week)));
   const desc = h('p.secondary');
   const schedule = createWeekList(ctx, { details: true });
 
@@ -78,10 +75,11 @@ function createProgramPane(ctx) {
     update(state) {
       const { week } = trainingNow(state);
       weekText.textContent = `week ${week}`;
-      program.setLocked((o) => !isUnlocked(TRAINING.programs.find((p) => p.id === o.value), week));
-      runPlan.setLocked((o) => o.late && week < PHASE2_WEEK);
+      const locked = (plans) => (o) => !isUnlocked(plans.find((p) => p.id === o.value), week);
+      program.setLocked(locked(TRAINING.programs));
+      runPlan.setLocked(locked(TRAINING.runPlans));
       program.setValue(activeProgram(state, TRAINING, week).id);
-      runPlan.setValue(state.settings.runPlan);
+      runPlan.setValue(activeRunPlan(state, TRAINING.runPlans, week).id);
       desc.textContent = activeProgram(state, TRAINING, week).desc;
       schedule.update(state);
     },

@@ -42,7 +42,8 @@ export function defaultState(now = new Date()) {
     schemaVersion: SCHEMA_VERSION,
     createdAt: appDay(now),
     settings: defaultSettings(),
-    plan: { startDate: weekKey(now), repeats: 0 },
+    // runPlanWeek: the plan week in which the run plan was chosen.
+    plan: { startDate: weekKey(now), repeats: 0, runPlanWeek: null },
     // Checks carry the day / week they belong to; resets clear them (§8.1).
     checks: { day: appDay(now), week: weekKey(now), daily: {}, weekly: {} },
     ui: { lastSection: 'today' },
@@ -73,6 +74,10 @@ export function defaultState(now = new Date()) {
     firstPullUp: false,
     equipment: { owned: {}, plates: { 1.25: 0, 2.5: 0, 5: 0, 10: 0 } },
     mobility: null,
+    // The run in progress (§13): its clock, interval list and planned day.
+    run: null,
+    // One-time notices that were shown.
+    notices: {},
   };
 }
 
