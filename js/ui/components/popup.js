@@ -26,8 +26,8 @@ function open(buildPanel, onBackdrop) {
   };
 }
 
-/** Ask first (§3.9). Resolves true for the action, false for cancel. */
-export function confirm({ question, action, kind = 'destructive' }) {
+/** Ask first (§3.9). Resolves true for the action, false for cancel (or `no`). */
+export function confirm({ question, action, kind = 'destructive', cancel = 'cancel' }) {
   return new Promise((resolve) => {
     let close;
     const done = (result) => { close(); resolve(result); };
@@ -35,7 +35,7 @@ export function confirm({ question, action, kind = 'destructive' }) {
       h('p', {}, question),
       h('div.popup-buttons', {},
         h(`button.btn.${kind}`, { type: 'button', onclick: () => done(true) }, action),
-        h('button.btn', { type: 'button', onclick: () => done(false) }, 'cancel'),
+        h('button.btn', { type: 'button', onclick: () => done(false) }, cancel),
       ),
     ), () => done(false));
   });

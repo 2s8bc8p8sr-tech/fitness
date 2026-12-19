@@ -6,6 +6,11 @@
 import { newlyEnded, remaining, isPaused } from '../core/timers.js';
 import { beep } from './audio.js';
 import { flash } from './flash.js';
+import { showMessage } from './components/message.js';
+import { MSG } from './strings.js';
+
+/** The id of the rest timer between sets. It is removed when it ends. */
+export const REST_ID = 'rest';
 
 let store = null;
 let interval = null;
@@ -48,8 +53,10 @@ function check(now = Date.now()) {
   if (!ended.length || document.visibilityState !== 'visible') return;
   const ids = new Set(ended.map((t) => t.id));
   store.update((s) => {
-    s.timers = s.timers.map((t) => (ids.has(t.id) ? { ...t, fired: true } : t));
+    s.timers = s.timers.filter((t) => t.id !== REST_ID || !ids.has(REST_ID))
+      .map((t) => (ids.has(t.id) ? { ...t, fired: true } : t));
   });
+  if (ids.has(REST_ID)) showMessage(MSG.nextSet);
   beep(state.settings.beeps);
   flash();
 }

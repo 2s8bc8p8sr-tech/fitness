@@ -167,7 +167,8 @@ export function buildTabs(ctx) {
     { id: 'resetTimeline', type: 'action', label: 'reset timeline', desc: 'restore the suggested weekday and weekend times', button: 'reset', kind: 'standard', enabled: () => false },
     { id: 'resetMealPlan', type: 'action', label: 'reset meal plan', desc: 'undo every swap always for meals', button: 'reset', kind: 'standard',
       run: () => { ctx.store.update((s) => { s.mealPlan = { weekday: {}, weekend: {} }; }); ctx.message('meal plan reset'); } },
-    { id: 'resetSwaps', type: 'action', label: 'reset exercise swaps', desc: 'undo every swap always for exercises', button: 'reset', kind: 'standard', enabled: () => false },
+    { id: 'resetSwaps', type: 'action', label: 'reset exercise swaps', desc: 'undo every swap always for exercises', button: 'reset', kind: 'standard',
+      run: () => { store.update((s) => { s.exerciseSwaps = {}; }); message(MSG.swapsReset); } },
   ];
 
   const sections = [

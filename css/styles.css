@@ -566,3 +566,45 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
 .row-tap:disabled { cursor: default; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--edge); }
 .section-head .sub-heading { margin: 0; }
+
+/* ---------- training (milestone 4) ---------- */
+
+.settings { position: relative; }
+.workout { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.workout.resting { padding-bottom: calc(64 * var(--u)); }
+.workout .card { box-shadow: none; }
+.warm-up { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.warm-up .btn { justify-content: flex-start; white-space: normal; text-align: left; }
+.entry-name { font-size: calc(17 * var(--u)); font-weight: 600; }
+.load-row { padding: 0; }
+.load-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: calc(6 * var(--u)); }
+.btn.cell.dim { padding: 0 calc(8 * var(--u)); font-size: var(--fs-small); }
+/* Cues are one line until tapped. */
+.cues {
+  appearance: none;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font-size: var(--fs-small);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cues.open { white-space: normal; }
+.rest-bar {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: calc(var(--tap) + 12 * var(--u) + 1px + 8 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)) var(--edge);
+}
+.rest-text { flex: 1; font-variant-numeric: tabular-nums; font-weight: 600; }
+.plate-result { font-size: calc(17 * var(--u)); }
+.row.row-tap { margin: 0; width: 100%; padding-left: 0; padding-right: 0; }

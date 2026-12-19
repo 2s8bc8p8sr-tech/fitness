@@ -62,6 +62,17 @@ export function defaultState(now = new Date()) {
     // reload or an app switch comes back to the same step and the right time.
     cook: null,
     timers: [],
+    // Training (§11, §12). loads and stages are per exercise id; hitTop holds
+    // the app day of a `yes` to "hit the top of the range". exerciseSwaps are
+    // the "swap always" choices per session and entry. equipment.plates counts
+    // extra pairs per size. mobility is the running mobility clock.
+    loads: {},
+    hitTop: {},
+    stages: {},
+    exerciseSwaps: {},
+    firstPullUp: false,
+    equipment: { owned: {}, plates: { 1.25: 0, 2.5: 0, 5: 0, 10: 0 } },
+    mobility: null,
   };
 }
 

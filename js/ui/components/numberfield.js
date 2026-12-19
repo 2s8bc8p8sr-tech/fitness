@@ -1,13 +1,14 @@
 // Number field (spec §6.11): a right-aligned field with − and + beside it.
 // Tap: one step. Hold: repeats after 400 ms, then every 80 ms. Typing is
-// allowed; values clamp to the range.
+// allowed; values clamp to the range. With `next(value, dir)` the buttons move
+// to the value it returns (barbell loads, whose steps are uneven).
 
 import { h } from '../dom.js';
 
 const HOLD_DELAY = 400;
 const HOLD_EVERY = 80;
 
-export function createNumberField({ value, min, max, step = 1, format, onChange, label }) {
+export function createNumberField({ value, min, max, step = 1, format, next, onChange, label }) {
   const decimals = (String(step).split('.')[1] ?? '').length;
   const show = format ?? ((v) => v.toFixed(decimals));
   let current = value;
@@ -28,14 +29,15 @@ export function createNumberField({ value, min, max, step = 1, format, onChange,
   const round = (v) => Number(v.toFixed(decimals));
 
   function commit(v) {
-    const next = round(clamp(v));
-    input.value = show(next);
-    if (next === current) return;
-    current = next;
-    onChange?.(next);
+    const value = round(clamp(v));
+    input.value = show(value);
+    if (value === current) return;
+    current = value;
+    onChange?.(value);
   }
 
   function nudge(dir) {
+    if (next) { commit(next(current, dir) ?? current); return; }
     // Snap to the step grid, then move one step.
     const snapped = min + Math.round((current - min) / step) * step;
     commit(snapped + dir * step);

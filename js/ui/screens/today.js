@@ -1,6 +1,6 @@
 // today (spec §7.2): the update-ready card, the header or the first-run setup
-// card (§18), meals today and eat soon. Next up, training, health checks and
-// the backup reminder arrive in later milestones.
+// card (§18), training today, meals today and eat soon. Next up, health checks
+// and the backup reminder arrive in later milestones.
 
 import { h, card } from '../dom.js';
 import { appDay, planWeek, weekdayName, weekKey, isKey } from '../../core/dates.js';
@@ -14,6 +14,7 @@ import { FOOD } from '../content.js';
 import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
 import { openUses } from './uses.js';
+import { createTrainingToday } from '../training-ui.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const SOURCE_TEXT = { suggested: ' · suggested', today: ' · swapped today', always: ' · swapped' };
@@ -120,7 +121,9 @@ export function createToday(ctx) {
     ctx.message(MSG.thrownOut);
   }
 
-  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, mealsCard, soonCard);
+  const training = createTrainingToday(ctx, 'training today');
+
+  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, training.el, mealsCard, soonCard);
 
   function update(state) {
     const now = new Date();
@@ -135,6 +138,8 @@ export function createToday(ctx) {
     step2.update(state.setup.groceries);
     if (document.activeElement !== dateInput) dateInput.value = state.plan.startDate;
     step3Block.hidden = standalone();
+
+    training.update(state);
 
     const day = appDay(now);
     for (const r of mealRows) {

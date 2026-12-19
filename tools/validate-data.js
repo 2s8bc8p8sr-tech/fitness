@@ -44,6 +44,7 @@ export async function loadData() {
     const mod = await import(url.href);
     if (!(name in mod)) throw new Error(`js/data/${file} has no export named ${name}`);
     data[name] = mod[name];
+    if (mod.trainingExtras) data.trainingExtras = mod.trainingExtras;
   }
   return data;
 }
@@ -149,6 +150,72 @@ function validateFood(data, errors) {
   if (data.prepPlans && prepPlans.length !== 3) errors.push(`prepPlans: ${prepPlans.length} plans, need 3`);
 }
 
+const PATTERNS = ['squat', 'hinge', 'push', 'pull', 'core', 'calves & feet', 'conditioning', 'mobility'];
+const UNITS = ['reps', 'per leg', 'per side', 'seconds'];
+const LOAD_TYPES = ['barbell', 'dumbbell', 'kettlebell', 'bodyweight'];
+const isRange = (r) => Array.isArray(r) && r.length === 2 && r[0] > 0 && r[0] <= r[1];
+
+function validateTraining({ exercises = [], programs = [], trainingExtras: extras }, errors) {
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const gear = new Set(extras.equipment.map((e) => e.id));
+
+  if (exercises.length < 45 || exercises.length > 65) errors.push(`exercises: ${exercises.length} exercises, need about 50`);
+  for (const e of exercises) {
+    const where = `exercises: "${e.id}"`;
+    if (e.name !== e.name?.toLowerCase()) errors.push(`${where} name isn't lowercase`);
+    if (!PATTERNS.includes(e.pattern)) errors.push(`${where} has an unknown pattern "${e.pattern}"`);
+    if (!UNITS.includes(e.unit)) errors.push(`${where} has an unknown unit "${e.unit}"`);
+    if (!LOAD_TYPES.includes(e.loadType)) errors.push(`${where} has an unknown load type "${e.loadType}"`);
+    if (!isRange(e.defaultReps)) errors.push(`${where} needs defaultReps`);
+    if (!e.muscles?.length) errors.push(`${where} has no muscles`);
+    if (!e.equipment?.length) errors.push(`${where} has no equipment`);
+    for (const q of e.equipment ?? []) if (!gear.has(q)) errors.push(`${where} needs unknown equipment "${q}"`);
+    if (!(e.cues?.length >= 1 && e.cues.length <= 3)) errors.push(`${where} needs 1–3 cues`);
+    for (const c of e.cues ?? []) if (!/^[A-Z].*[.]$/.test(c)) errors.push(`${where} has a cue that isn't a sentence`);
+    if (wordRe('band').test(JSON.stringify(e).toLowerCase())) errors.push(`${where} uses assist bands`);
+    for (const dir of ['easier', 'harder']) {
+      if (!e[dir]) continue;
+      const v = byId.get(e[dir]);
+      if (!v) errors.push(`${where} has an unknown ${dir} variation "${e[dir]}"`);
+      else if (v.pattern !== e.pattern) errors.push(`${where} ${dir} variation has another pattern`);
+    }
+  }
+
+  const sessions = programs.flatMap((p) => p.sessions);
+  checkUniqueIds('sessions', sessions, errors);
+  const sessionIds = new Set(sessions.map((s) => s.id));
+  for (const p of programs) {
+    const planned = [...(p.lifts.alternate ?? []), ...Object.values(p.lifts.fixed ?? {})];
+    for (const id of planned) if (!p.sessions.some((s) => s.id === id)) errors.push(`programs: "${p.id}" plans unknown session "${id}"`);
+    for (const s of p.sessions) {
+      checkUniqueIds(`session "${s.id}"`, s.entries, errors);
+      if (s.short && !sessionIds.has(s.short)) errors.push(`programs: "${s.id}" has an unknown short version`);
+      for (const e of s.entries) {
+        if (e.pullUps) continue;
+        if (!byId.has(e.exercise)) errors.push(`programs: "${s.id}" uses unknown exercise "${e.exercise}"`);
+        if (e.reps !== 'max' && !isRange(e.reps)) errors.push(`programs: "${s.id}" entry "${e.id}" needs reps`);
+      }
+    }
+  }
+  if (programs.length !== 4) errors.push(`programs: ${programs.length} programs, need 4`);
+
+  // Every core exercise, the pull-up stages included, can go easier and harder.
+  const core = programs.find((p) => p.id === 'core-ab');
+  const coreIds = new Set([
+    ...(core?.sessions.flatMap((s) => s.entries) ?? []).filter((e) => !e.pullUps).map((e) => e.exercise),
+    ...extras.pullUpStages.map((s) => s.exercise), extras.pullUpTest.exercise,
+  ]);
+  for (const id of coreIds) {
+    const e = byId.get(id);
+    if (!e) errors.push(`programs: unknown exercise "${id}"`);
+    else if (!e.easier || !e.harder) errors.push(`exercises: "${id}" is in the core program and needs an easier and a harder variation`);
+  }
+  for (const m of extras.mobility) {
+    if (!byId.has(m.exercise)) errors.push(`mobility: unknown exercise "${m.exercise}"`);
+    if (!(m.seconds > 0)) errors.push(`mobility: "${m.exercise}" needs seconds`);
+  }
+}
+
 /** Returns a list of error strings; empty means valid. */
 export function validate(data) {
   const errors = [];
@@ -156,6 +223,7 @@ export function validate(data) {
     if (Array.isArray(list)) checkUniqueIds(name, list, errors);
   }
   if (data.recipes || data.ingredients || data.prepPlans || data.components) validateFood(data, errors);
+  if (data.programs && data.trainingExtras) validateTraining(data, errors);
   return errors;
 }
 

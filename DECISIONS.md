@@ -80,3 +80,23 @@ Additions to the spec that you approved: quality-of-life links across food.
 - Tapping the current section in the toolbar scrolls it to the top.
 - Swiping left or right on food (and later train) changes sub-tab. Only quick, clearly sideways swipes count, and not ones that start on a segmented row, so have / low / need rows can't change tab by accident.
 - Not built: links like `#food/prep` for iOS Shortcuts. On iPhone a link opens Safari, which keeps separate data from the home-screen app, so it would open an empty app.
+
+## Milestone 4: training
+
+- Barbell loads only use weights the owned plates can make. With one pair each of 2, 5 and 10 kg that is 8, 12, 18, 22, 28, 32, 38 and 42 kg, so after 12 kg comes 18 kg. The spec's example `next time — 16 kg` would need two pairs of 2 kg plates.
+- The load field's `−` and `+` move between possible loads. A barbell weight can still be typed freely; the line under it then shows the nearest loads. Dumbbell loads snap to one you own.
+- `hit the top` is stored with its day. It takes effect when a workout starts on a later day, so reopening today's workout changes nothing. Changing the load by hand clears it.
+- When no heavier load exists, each `yes` moves the hint one step on: more reps, tempo, pause, harder variation.
+- Pull-up work is always 3 sets, as in its own table (§11.5), also in weeks 1–2. One try is enough for the pull-up test, so the second cell doesn't count as a set left.
+- `easier` and `harder` are kept like `swap always`, because they are progress. `swap today` is there for one easy day.
+- A swap keeps the program's reps, except between timed and counted exercises, which use the new exercise's own range.
+- `first pull-up done` can be undone by long pressing that entry.
+- `short version` works for every program: a-type sessions use short a, b-type sessions short b. Circuits start the rest timer when the whole round is done.
+- A done session is stored by the day it was planned for, so moving it keeps its sets. You can move it to today or a later day of this week. Locked phase 2 falls back to core a/b.
+- Until milestone 5 a run has `mark as done` instead of a run screen.
+- Closing mobility pauses it; it continues the same day. Thoracic rotations get 40 s per side for the 10 rotations. The list takes just under 9 min.
+- Dumbbell handles are assumed to weigh 2 kg each with collars. Exercises with two dumbbells need every plate size twice.
+- The Turkish get-up uses the 6 kg dumbbell, because the only kettlebell is 16 kg and the spec wants it light.
+- Added the unit `per side` for one-arm exercises.
+- The plate calculator opens from the `plates` button, because tapping the number itself lets you type it (§6.11).
+- New messages: `exercise swaps reset`, `mobility done`, `moved to sat`, `no other days left this week`. After `yes` with no heavier load, the message is the next hint, e.g. `next time — tempo — take 3 s to lower`.

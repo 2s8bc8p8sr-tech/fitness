@@ -23,6 +23,10 @@ export const MSG = {
   noSwaps: 'no swaps available',
   locked: 'locked — unlocks after week 10',
   needsHandles: 'needs dumbbell handles',
+  swapsReset: 'exercise swaps reset',
+  mobilityDone: 'mobility done',
+  noDaysLeft: 'no other days left this week',
+  moved: (day) => `moved to ${day}`,
   copyFailed: 'couldn\u2019t copy',
 };
 
@@ -30,6 +34,7 @@ export const CONFIRM = {
   repeatWeek: { question: 'Repeat this week?', action: 'repeat', kind: 'primary' },
   restartProgram: { question: 'Restart the program from week 1?', action: 'restart', kind: 'destructive' },
   finishSetsLeft: { question: 'Finish with sets left?', action: 'finish', kind: 'primary' },
+  hitTop: { question: 'hit the top of the range on every set?', action: 'yes', kind: 'primary', cancel: 'no' },
   throwOut: { question: 'Throw out this food?', action: 'throw out', kind: 'destructive' },
   deleteEntry: { question: 'Delete this entry?', action: 'delete', kind: 'destructive' },
   resetTimeline: { question: 'Reset the timeline to the suggested times?', action: 'reset', kind: 'destructive' },

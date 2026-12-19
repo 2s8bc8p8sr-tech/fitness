@@ -14,7 +14,7 @@ import {
 import { startTimer, remaining, isPaused, pause, resume, formatClock, addTime } from '../../core/timers.js';
 import { FOOD } from '../content.js';
 import { today } from '../food-ui.js';
-import { onTick } from '../timers.js';
+import { onTick, REST_ID } from '../timers.js';
 import { unlock } from '../audio.js';
 import { keepAwake } from '../wakelock.js';
 import { MSG } from '../strings.js';
@@ -86,7 +86,7 @@ export function openCook(ctx, session) {
   const timerId = (step) => `${step.recipe}-${step.index}`;
 
   function renderStrip(now = Date.now()) {
-    const timers = store.get().timers ?? [];
+    const timers = (store.get().timers ?? []).filter((t) => t.id !== REST_ID);
     // Keep chips in place between ticks; only their labels change.
     if (strip.childElementCount !== timers.length || [...strip.children].some((c, i) => c.dataset.id !== timers[i].id)) {
       strip.replaceChildren(...timers.map((t) => {
