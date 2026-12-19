@@ -1,6 +1,6 @@
 // today (spec §7.2): the update-ready card, the header or the first-run setup
-// card (§18), training today, meals today and eat soon. Next up, health checks
-// and the backup reminder arrive in later milestones.
+// card (§18), next up, training today, meals today, eat soon, health checks and
+// the backup reminder.
 
 import { h, card } from '../dom.js';
 import { appDay, planWeek, weekdayName, weekKey, isKey } from '../../core/dates.js';
@@ -15,6 +15,9 @@ import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
 import { openUses } from './uses.js';
 import { createTrainingToday } from '../training-ui.js';
+import { createNextUp } from '../timeline-ui.js';
+import { createHabits } from '../health-ui.js';
+import { backupDue } from '../../core/health.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const SOURCE_TEXT = { suggested: ' · suggested', today: ' · swapped today', always: ' · swapped' };
@@ -121,9 +124,14 @@ export function createToday(ctx) {
     ctx.message(MSG.thrownOut);
   }
 
+  const nextUp = createNextUp(ctx);
   const training = createTrainingToday(ctx, 'training today');
+  const habits = createHabits(ctx, 'health checks');
+  const backupCard = card('backup', h('div.item', {},
+    h('span', {}, 'back up your data — it only lives on this phone'),
+    h('button.btn.primary', { type: 'button', onclick: () => ctx.copyBackup() }, 'copy backup')));
 
-  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, training.el, mealsCard, soonCard);
+  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, nextUp.el, training.el, mealsCard, soonCard, habits.el, backupCard);
 
   function update(state) {
     const now = new Date();
@@ -139,9 +147,12 @@ export function createToday(ctx) {
     if (document.activeElement !== dateInput) dateInput.value = state.plan.startDate;
     step3Block.hidden = standalone();
 
+    nextUp.update(state);
     training.update(state);
+    habits.update(state);
 
     const day = appDay(now);
+    backupCard.hidden = !backupDue(state, day);
     for (const r of mealRows) {
       const meal = mealFor(state, FOOD, r.slot, day);
       r.name.textContent = meal ? `${r.slot} — ${meal.recipe.name}` : r.slot;

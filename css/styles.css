@@ -642,3 +642,31 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
   pointer-events: none;
 }
 .pocket-ring.growing { opacity: 1; transform: scale(1); transition: transform 1s linear; }
+
+/* ---------- timeline and health (milestone 6) ---------- */
+
+.timeline { position: relative; }
+.tl-main, .row-tap.tl-main, .item > .row-tap.tl-main {
+  display: grid;
+  grid-template-columns: calc(44 * var(--u)) 1fr;
+  align-items: center;
+  column-gap: var(--edge);
+  min-height: var(--tap);
+}
+.tl-time { font-variant-numeric: tabular-nums; color: var(--c-disabled); }
+/* Takes no room, so the rows don't move when it does. */
+.list > .now-line { position: relative; z-index: 1; height: 2px; margin: -1px 0; border: 0; border-radius: 1px; background: var(--c-primary); }
+.timeline.editing { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tl-edit { transition: transform var(--d-relayout) var(--ease), box-shadow var(--d-glowIn) var(--ease), background-color var(--d-pressOut) var(--ease); }
+.tl-edit.lifted { position: relative; z-index: 2; background: var(--c-panel); box-shadow: var(--shadow-lifted); transition: box-shadow var(--d-glowIn) var(--ease); }
+.entry-fields { display: flex; gap: calc(6 * var(--u)); }
+.entry-fields .input { min-width: 0; -webkit-appearance: none; appearance: none; }
+.entry-fields [type="time"] { flex: 0 0 calc(100 * var(--u)); }
+.entry-fields [type="text"] { flex: 1; }
+
+.habits { display: flex; flex-direction: column; gap: calc(10 * var(--u)); }
+.habit { display: flex; flex-direction: column; align-items: flex-start; gap: calc(4 * var(--u)); width: 100%; }
+.habit .section-head { width: 100%; }
+/* Eight glasses always fit on one line. */
+.glasses { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; }
+.glasses .btn.cell { min-width: 0; }

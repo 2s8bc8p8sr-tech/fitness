@@ -7,8 +7,9 @@
 import { defaultSettings, HABITS } from '../core/state.js';
 import { planWeek, weekKey } from '../core/dates.js';
 import { THEMES, COLOR_KEYS, resolveColors, systemDark } from './theme.js';
-import { MSG, CONFIRM } from './strings.js';
+import { MSG, CONFIRM, HABIT_LABELS } from './strings.js';
 import { chooseRunPlan } from '../core/runs.js';
+import { resetTimeline } from '../core/timeline.js';
 import { unlock, beep, speak } from './audio.js';
 
 const DEFAULTS = defaultSettings();
@@ -41,14 +42,6 @@ function groupSwitch(group, key, label, desc, extra = {}) {
 
 const currentWeek = (s) => planWeek(s.plan.startDate, new Date(), s.plan.repeats);
 const phase2Open = (s) => currentWeek(s) >= 11;
-
-const HABIT_LABELS = {
-  sleep: ['sleep 8+ h', 'tap in the morning to mark last night'],
-  water: ['water', 'eight glasses a day'],
-  creatine: ['creatine 3–5 g', 'with the smoothie'],
-  steps: ['8,000 steps', 'a check only — the app doesn\u2019t count steps'],
-  screens: ['screens off 30 min before bed', 'a calmer evening and better sleep'],
-};
 
 export function buildTabs(ctx) {
   const { store, message, confirm } = ctx;
@@ -167,7 +160,13 @@ export function buildTabs(ctx) {
       id: 'restTimer', type: 'number', label: 'rest timer', desc: 'rest between sets',
       min: 30, max: 300, step: 15, format: (v) => `${v} s`,
     }),
-    { id: 'resetTimeline', type: 'action', label: 'reset timeline', desc: 'restore the suggested weekday and weekend times', button: 'reset', kind: 'standard', enabled: () => false },
+    { id: 'resetTimeline', type: 'action', label: 'reset timeline', desc: 'restore the suggested weekday and weekend times', button: 'reset', kind: 'standard',
+      enabled: (s) => !!(s.timeline.weekday || s.timeline.weekend),
+      run: async () => {
+        if (!(await confirm(CONFIRM.resetTimeline))) return;
+        store.update(resetTimeline);
+        message(MSG.timelineReset);
+      } },
     { id: 'resetMealPlan', type: 'action', label: 'reset meal plan', desc: 'undo every swap always for meals', button: 'reset', kind: 'standard',
       run: () => { ctx.store.update((s) => { s.mealPlan = { weekday: {}, weekend: {} }; }); ctx.message('meal plan reset'); } },
     { id: 'resetSwaps', type: 'action', label: 'reset exercise swaps', desc: 'undo every swap always for exercises', button: 'reset', kind: 'standard',

@@ -3,6 +3,7 @@
 
 import { h } from '../dom.js';
 import { popIn, popOut, fadeIn, fadeOut } from '../motion.js';
+import { isTime } from '../../core/timeline.js';
 
 function layer() {
   return document.getElementById('layer');
@@ -56,6 +57,29 @@ export function textPopup({ prompt, placeholder, action, kind = 'primary' }) {
         h(`button.btn.${kind}`, { type: 'button', onclick: () => done(area.value) }, action),
         h('button.btn', { type: 'button', onclick: () => done(null) }, 'cancel'),
       ),
+    ), () => done(null));
+  });
+}
+
+/** Edit a timeline entry (§14.2). Resolves { time, label }, or null for cancel. */
+export function entryPopup({ prompt, time, label }) {
+  return new Promise((resolve) => {
+    let close;
+    const timeInput = h('input.input', { type: 'time', 'aria-label': 'time', value: time });
+    const labelInput = h('input.input', { type: 'text', 'aria-label': 'label', placeholder: 'label', value: label, maxLength: 80, autocomplete: 'off', autocapitalize: 'none', enterKeyHint: 'done' });
+    const save = h('button.btn.primary', { type: 'button' }, 'save');
+    const valid = () => isTime(timeInput.value) && labelInput.value.trim() !== '';
+    const check = () => { save.disabled = !valid(); };
+    const done = (result) => { close(); resolve(result); };
+    const submit = () => { if (valid()) done({ time: timeInput.value, label: labelInput.value.trim() }); };
+    save.addEventListener('click', submit);
+    for (const input of [timeInput, labelInput]) input.addEventListener('input', check);
+    labelInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    check();
+    close = open(() => h('div', {},
+      h('p', {}, prompt),
+      h('div.entry-fields', {}, timeInput, labelInput),
+      h('div.popup-buttons', {}, save, h('button.btn', { type: 'button', onclick: () => done(null) }, 'cancel')),
     ), () => done(null));
   });
 }

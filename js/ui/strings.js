@@ -19,6 +19,8 @@ export const MSG = {
   backupImported: 'backup imported',
   copied: 'copied',
   firstWeighIn: 'first weigh-in saved',
+  weighedIn: 'weigh-in saved',
+  timelineReset: 'timeline reset',
   thrownOut: 'thrown out',
   noSwaps: 'no swaps available',
   locked: 'locked — unlocks after week 10',
@@ -49,6 +51,15 @@ export const NOTICE = {
   wakeLock: 'screen may turn off — set auto-lock to never during runs',
   pace: 'easy — you could talk in full sentences',
   reflective: 'wear something reflective or a light',
+};
+
+/** Habit → [label, description]. */
+export const HABIT_LABELS = {
+  sleep: ['sleep 8+ h', 'tap in the morning to mark last night'],
+  water: ['water', 'eight glasses a day'],
+  creatine: ['creatine 3–5 g', 'with the smoothie'],
+  steps: ['8,000 steps', 'a check only — the app doesn\u2019t count steps'],
+  screens: ['screens off 30 min before bed', 'a calmer evening and better sleep'],
 };
 
 export const ERROR = {

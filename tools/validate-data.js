@@ -5,6 +5,8 @@
 // runs in 5, timeline in 6). Each group of checks runs once the collections
 // it needs exist.
 
+import { isTime } from '../js/core/timeline.js';
+import { LINKS } from '../js/data/timelines.js';
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -19,7 +21,7 @@ export const DATA_FILES = {
   'exercises.js': 'exercises',
   'programs.js': 'programs',
   'runplans.js': 'runPlans',
-  'timeline.js': 'timelineTemplates',
+  'timelines.js': 'timelines',
 };
 
 export const FORBIDDEN_WORDS = [
@@ -230,6 +232,19 @@ function validateRuns(runPlans, errors) {
   }
 }
 
+function validateTimelines({ timelines, recipes = [] }, errors) {
+  for (const kind of ['weekday', 'weekend']) {
+    const list = timelines[kind] ?? [];
+    if (!list.length) errors.push(`timelines: ${kind} is empty`);
+    if (new Set(list.map((e) => e.id)).size !== list.length) errors.push(`timelines: ${kind} has a repeated id`);
+    for (const e of list) {
+      if (!isTime(e.time) || !e.label) errors.push(`timelines: ${kind} "${e.id}" needs a time and a label`);
+      if (e.link && !LINKS.includes(e.link)) errors.push(`timelines: ${kind} "${e.id}" has an unknown link "${e.link}"`);
+      if (e.link === 'recipe' && !recipes.some((r) => r.id === e.recipe)) errors.push(`timelines: ${kind} "${e.id}" links to a missing recipe`);
+    }
+  }
+}
+
 /** Returns a list of error strings; empty means valid. */
 export function validate(data) {
   const errors = [];
@@ -239,6 +254,7 @@ export function validate(data) {
   if (data.recipes || data.ingredients || data.prepPlans || data.components) validateFood(data, errors);
   if (data.programs && data.trainingExtras) validateTraining(data, errors);
   if (data.runPlans) validateRuns(data.runPlans, errors);
+  if (data.timelines) validateTimelines(data, errors);
   return errors;
 }
 

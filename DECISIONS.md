@@ -115,3 +115,18 @@ Additions to the spec that you approved: quality-of-life links across food.
 - The reflective note shows on every weekday run, since the app doesn't know the sunset time.
 - The wake-lock notice is a one-time popup with `ok`, because a 2 s message is too short to read.
 - `mark as done` stays on the run card for runs done without the app.
+
+## Milestone 6: timeline, today and health
+
+- In edit mode a long press does two jobs (§14.2): hold and drag moves an entry, hold and let go opens the menu with `edit` and `delete`.
+- Entries that only count on one weekend day (weigh-in, meal prep, shopping) are separate entries. The day's timeline leaves the other day's out, and edit mode shows them all with `saturday only` / `sunday only`.
+- The sunday weigh-in is its own linked entry at 10:00, right after waking up.
+- Moving an entry to the very start or end puts it 30 min before the first or after the last one.
+- Entries carry a `done` button only on the template that applies today. Timeline marks are separate from `made it` and finished workouts, but `next up` skips an entry when either one is done.
+- `next up` is hidden when nothing is left for the day. Its button for a meal is `cook` when the recipe is ready, otherwise `open recipe`.
+- Tapping `training` on the timeline opens the workout. For runs and rest days it opens train → today, so a tap never starts a run by accident.
+- `prep tomorrow` opens the overnight oats recipe.
+- Saving a second weight in the same week corrects it. After a skipped week the gain is judged per week, so a weight's week is stored next to the two values.
+- A first low week (under 0.25 kg, which the spec leaves open) shows `below target — see how next week goes`. The extra smoothie advice comes after the second one.
+- Added messages: `weigh-in saved`, `timeline reset`.
+- The water glasses are 39 px wide on a 375 px screen, so all eight fit on one line. They stay 44 px tall.

@@ -23,7 +23,7 @@ The service worker is off on localhost so edits show on a normal reload. To test
 
 Recipes, ingredients, prepped components and prep plans live in `js/data/`. There is no in-app editor (by design): to add a recipe, add it to `js/data/recipes.js` and run the validator, which enforces the food rules (allowed carbs, forbidden words, one homemade sauce, dinner times, library counts). New files under `js/` must also be listed in `ASSETS` in `sw.js`; a test checks this.
 
-Exercises live in `js/data/exercises.js`; programs, pull-up stages, warm-up, mobility and equipment in `js/data/programs.js`. Run plans live in `js/data/runplans.js`. The validator checks the variations (same pattern), the cues and every reference.
+Exercises live in `js/data/exercises.js`; programs, pull-up stages, warm-up, mobility and equipment in `js/data/programs.js`. Run plans live in `js/data/runplans.js` and the suggested day in `js/data/timelines.js`. The validator checks the variations (same pattern), the cues and every reference.
 
 ## Icons
 

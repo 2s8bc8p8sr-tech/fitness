@@ -76,6 +76,11 @@ export function defaultState(now = new Date()) {
     mobility: null,
     // The run in progress (§13): its clock, interval list and planned day.
     run: null,
+    // Timeline (§14): an edited template per kind of day, null while it's still
+    // the suggested one. next numbers the ids of added entries.
+    timeline: { weekday: null, weekend: null, next: 1 },
+    // The two newest weigh-ins (§15.2), see js/core/health.js.
+    weighIn: { lastWeek: null, thisWeek: null, week: null, weeksBetween: 1, lowBefore: false },
     // One-time notices that were shown.
     notices: {},
   };
