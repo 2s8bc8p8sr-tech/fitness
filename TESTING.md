@@ -26,7 +26,7 @@ Make a backup first (settings → data → copy backup, then paste it into a not
 
 ## 3. Food
 
-- [ ] Meals are grouped into `ready now`, `almost there` and `needs shopping`. The meal filter works.
+- [ ] Meals are grouped into `ready now`, `almost there` and `needs shopping or prep`. A packed bowl is only `almost there` when packing it is the last step left. The meal filter works.
 - [ ] Marking an ingredient `need` moves its recipes and puts it on the shopping list.
 - [ ] In a recipe, tapping a prepped item opens the recipe that makes it. Tapping an ingredient offers to change its stock.
 - [ ] Cook mode: next and previous work, and two timers can run at once.

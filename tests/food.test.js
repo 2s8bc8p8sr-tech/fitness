@@ -4,7 +4,7 @@ import { defaultState } from '../js/core/state.js';
 import {
   stockOf, setStock, availability, madeIt, portionsOf, addBatch, ageOf, freshness, eatSoon,
   suggest, mealFor, swapToday, swapAlways, resetMeal, swapOptions, finishPrep, currentPrepPlan,
-  cookSteps, planYield, isMade, enjoyText, getRecipe, throwOut, undoMade, makerOf, recipesUsing,
+  cookSteps, planYield, isMade, enjoyText, getRecipe, throwOut, undoMade, makerOf, recipesUsing, missingText,
 } from '../js/core/food.js';
 
 // A small fixture library so the tests don't depend on the real content.
@@ -69,10 +69,28 @@ test('availability: ready, almost, blocked; low counts; optional ignored', () =>
 test('availability: "prep first" hint when the component can be made now', () => {
   const s = fresh();
   setStock(s, data, 'pasta', 'have');
-  assert.equal(availability(s, data, r('beef-pasta')).text, 'almost — needs pasta sauce');
+  // the sauce has to be made, and beef and onions bought
+  assert.equal(availability(s, data, r('beef-pasta')).text, 'needs 3 things');
   setStock(s, data, 'beef', 'have');
   setStock(s, data, 'onions', 'have');
   assert.equal(availability(s, data, r('beef-pasta')).text, 'almost — prep pasta sauce first');
+});
+
+test('availability: a packed bowl counts all the prep behind it', () => {
+  const s = fresh();
+  const bowl = () => availability(s, data, r('bowl-dinner'));
+  // bowl, cooked rice, rice, beef
+  assert.equal(bowl().status, 'blocked');
+  assert.equal(bowl().missing.length, 4);
+  setStock(s, data, 'rice', 'have');
+  setStock(s, data, 'beef', 'have');
+  // everything is in stock, but there are still two preps to do
+  assert.deepEqual(bowl().missing.map(missingText), ['prep cooked rice first', 'then prep rice bowl']);
+  assert.equal(bowl().status, 'blocked');
+  addBatch(s, 'cooked-rice', 4, '2026-01-05');
+  assert.equal(bowl().text, 'almost — prep rice bowl first');
+  addBatch(s, 'bowl', 1, '2026-01-05');
+  assert.equal(bowl().status, 'ready');
 });
 
 test('made it: subtracts portions oldest first, removes empty batches, marks the slot', () => {

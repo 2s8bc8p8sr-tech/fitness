@@ -22,7 +22,7 @@ import { MSG, CONFIRM } from '../strings.js';
 const GROUPS = [
   { status: 'ready', heading: 'ready now' },
   { status: 'almost', heading: 'almost there' },
-  { status: 'blocked', heading: 'needs shopping' },
+  { status: 'blocked', heading: 'needs shopping or prep' },
 ];
 
 export function thisWeeksPlan(state) {

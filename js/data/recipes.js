@@ -117,6 +117,7 @@ export const recipes = [
     produces: [keep('beef-rice-bowl', 4)],
     steps: [
       step('Microwave 600 g frozen peas until hot.'),
+      step('Use 600 g browned beef. If it is still raw, brown it in a pan first until no pink is left.'),
       step('Fill 4 containers: 150 g beef, a quarter of the rice and 150 g peas each.'),
       step('Cool, close and refrigerate.'),
     ],

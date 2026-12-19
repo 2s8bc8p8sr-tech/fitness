@@ -1,7 +1,7 @@
 // Shopping list (spec §10.6). Pure: built from the stock, the reasons saved
 // by `add missing to shopping`, and the current prep plan.
 
-import { stockOf, setStock, getPrepPlan, ingredientsOf, getRecipe, missingFor } from './food.js';
+import { stockOf, setStock, getPrepPlan, ingredientsOf, missingChain } from './food.js';
 
 /**
  * Every ingredient in `need` or `low`, in store-section order, each with a
@@ -64,18 +64,5 @@ export function addMissing(state, data, ingredientIds, forName) {
 }
 
 /** The ingredients to add for a recipe, including what its missing components need. */
-export function missingIngredientsFor(state, data, recipe) {
-  const ids = new Set();
-  for (const m of missingFor(state, data, recipe, { hints: false })) {
-    if (m.kind === 'ingredient') ids.add(m.id);
-    else {
-      const maker = (data.recipes ?? []).find((r) => r.produces?.some((p) => p.component === m.id));
-      if (maker) {
-        for (const q of getRecipe(data, maker.id).requires) {
-          if (q.ingredient && !q.optional && stockOf(state, data, q.ingredient) === 'need') ids.add(q.ingredient);
-        }
-      }
-    }
-  }
-  return [...ids];
-}
+export const missingIngredientsFor = (state, data, recipe) => missingChain(state, data, recipe)
+  .filter((m) => m.kind === 'ingredient').map((m) => m.id);

@@ -144,3 +144,10 @@ Additions to the spec that you approved: quality-of-life links across food.
 - One shared clock wakes once a minute while the app is visible, for the time line, `next up` and the 04:00 reset. It replaces two 15 s timers.
 - Screen readers: panels and popups are marked as modal, and `made it` and `bought` also say which meal or item they belong to.
 - From 130 % ui scale, rows stack and button labels wrap. The toolbar's labels shrink when they'd leave the screen.
+
+## After milestone 7
+
+- **Availability counts the whole prep chain** (your report; changes §10.2). A missing prepped item used to count as one thing, so the packed bowls looked `almost there`. Now it counts itself plus everything its own prep is missing: groceries and other preps. A recipe with one prep left that can be made right now is still `almost there`.
+- `add missing to shopping` follows the same chain, so a chicken bowl also adds the chicken and the rice.
+- The last meals group is called `needs shopping or prep`, and a recipe lists what's missing in the order to do it (`then prep beef rice bowl`).
+- Packing beef bowls now says to brown the beef first if it's still raw. Only prep plan A did that in a separate step.

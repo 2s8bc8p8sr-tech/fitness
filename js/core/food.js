@@ -168,15 +168,39 @@ export function missingFor(state, data, recipe, { hints = true, extra = {} } = {
   return missing;
 }
 
-/** The text for one missing item: `needs onions` or `prep pasta sauce first`. */
-export const missingText = (m) => (m.prepFirst ? `prep ${m.name} first` : `needs ${m.name}`);
+/**
+ * Everything missing to eat this, down the whole chain: a missing component
+ * counts itself (it has to be prepped) plus whatever its prep recipe is
+ * missing, and so on. Each thing counts once, in the order to do them. `then`
+ * marks a component whose own prep has to wait for the things before it.
+ */
+export function missingChain(state, data, recipe) {
+  const seen = new Set();
+  const list = [];
+  const walk = (r) => {
+    for (const m of missingFor(state, data, r)) {
+      const key = `${m.kind}:${m.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const maker = m.kind === 'component' ? makerOf(state, data, m.id) : null;
+      if (maker) walk(maker);
+      list.push(maker && !m.prepFirst ? { ...m, then: true } : m);
+    }
+  };
+  walk(recipe);
+  return list;
+}
+
+/** The text for one missing item: `needs onions`, `prep cooked rice first` or `then prep beef rice bowl`. */
+export const missingText = (m) => (m.prepFirst ? `prep ${m.name} first` : `${m.then ? 'then prep' : 'needs'} ${m.name}`);
 
 /**
- * §10.2: 0 missing → ready, 1 → almost, 2+ → blocked.
+ * §10.2: 0 missing → ready, 1 → almost, 2+ → blocked. Counts the whole chain,
+ * so a packed bowl isn't "almost there" when its rice and meat aren't made.
  * Returns { status, missing, text }.
  */
 export function availability(state, data, recipe) {
-  const missing = missingFor(state, data, recipe);
+  const missing = missingChain(state, data, recipe);
   if (missing.length === 0) return { status: 'ready', missing, text: 'ready' };
   if (missing.length === 1) return { status: 'almost', missing, text: `almost — ${missingText(missing[0])}` };
   return { status: 'blocked', missing, text: `needs ${missing.length} things` };
