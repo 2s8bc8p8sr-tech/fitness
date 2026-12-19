@@ -69,7 +69,7 @@ a summary plus manual test checklist, a `milestone N: <name>` commit, and a stop
 
 | Piece | Files |
 |---|---|
-| Content | `js/data/timeline.js` (weekday and weekend templates) |
+| Content | `js/data/timelines.js` (weekday and weekend templates) |
 | Engine | `js/core/timeline.js` (day filtering, reorder → time, current entry, next up), `js/core/health.js` (weigh-in guidance) |
 | Screens | `js/ui/screens/timeline.js` (current-time line, links, edit mode: drag, edit, add, delete), `js/ui/screens/health.js`, today: next up, habits, backup reminder, update-ready card |
 | Tests | `tests/timeline.test.js`, `tests/health.test.js` |

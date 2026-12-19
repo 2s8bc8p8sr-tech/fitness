@@ -275,7 +275,7 @@ function createShopping(ctx) {
     summary.textContent = n ? `${n} item${n === 1 ? '' : 's'}` : 'nothing to buy';
     body.replaceChildren(...groups.map((g) => {
       const rows = g.items.map((item) => {
-        const btn = h('button.btn.outline', { type: 'button' }, 'bought');
+        const btn = h('button.btn.outline', { type: 'button', 'aria-label': `bought ${item.name}` }, 'bought');
         const row = h('div.item', {}, h('span', {}, item.name, item.reason ? h('span.meta', {}, item.reason) : null), btn);
         btn.addEventListener('click', () => buy([item.id], [row]));
         return row;

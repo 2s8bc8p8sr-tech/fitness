@@ -20,6 +20,7 @@ export function defaultSettings() {
     colors: { ...LIGHT_COLORS },
     radius: 6,
     shadows: true,
+    fluid: true,
     uiScale: 100,
     animations: 'follow system',
     animationSpeed: 1,

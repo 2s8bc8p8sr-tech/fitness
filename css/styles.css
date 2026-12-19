@@ -22,7 +22,11 @@
   --c-press-destructive: rgba(211, 47, 47, 0.12);
   --c-selection: rgba(58, 58, 58, 0.25);
   --c-strip: rgba(58, 58, 58, 0.06);
-  --c-on-color: #FFFFFF;
+  --c-secondary: #757575;
+  --c-primary-text: #2A7F50;
+  --c-destructive-text: #D32F2F;
+  --c-on-primary: #FFFFFF;
+  --c-on-destructive: #FFFFFF;
 
   --shadow-panel: 0 2px 8px 0 rgba(0, 0, 0, 0.22);
   --shadow-lifted: 0 8px 22px 0 rgba(0, 0, 0, 0.33);
@@ -35,6 +39,7 @@
   --d-popupOpen: 150ms; --d-popupClose: 100ms; --d-slide: 180ms; --d-switch: 150ms;
   --d-relayout: 180ms; --d-appear: 150ms; --d-disappear: 120ms; --d-theme: 250ms;
   --d-enable: 120ms; --d-messageIn: 120ms; --d-messageOut: 300ms; --d-flash: 400ms;
+  --d-fluid: 900ms; --d-slosh: 2600ms;
 
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
@@ -86,7 +91,6 @@ html {
 body {
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--c-outside);
 }
 
 ::selection { background: var(--c-selection); }
@@ -144,10 +148,10 @@ button, .tap, .row-tap, .seg-btn {
 .heading {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--c-disabled);
+  color: var(--c-secondary);
 }
 
-.secondary { font-size: var(--fs-small); color: var(--c-disabled); }
+.secondary { font-size: var(--fs-small); color: var(--c-secondary); }
 .display-only { opacity: 0.6; }
 
 /* ---------- buttons (§6.1) ---------- */
@@ -178,12 +182,14 @@ button, .tap, .row-tap, .seg-btn {
   background-color: var(--c-press);
   transition-duration: var(--d-pressIn), var(--d-pressIn), var(--d-glowIn), var(--d-enable);
 }
-.btn.primary { background: var(--c-primary); color: var(--c-on-color); box-shadow: var(--glow-primary); }
-.btn.destructive { background: var(--c-destructive); color: var(--c-on-color); box-shadow: var(--glow-destructive); }
+.btn.primary { background: var(--c-primary); color: var(--c-on-primary); box-shadow: var(--glow-primary); }
+.btn.destructive { background: var(--c-destructive); color: var(--c-on-destructive); box-shadow: var(--glow-destructive); }
 .btn.selected { background: var(--c-details); color: var(--c-panel); box-shadow: var(--glow-details); }
 .btn:disabled, .btn[aria-disabled="true"] { color: var(--c-disabled); cursor: default; }
-.btn.primary:disabled, .btn.destructive:disabled { background: var(--c-disabled); color: var(--c-on-color); box-shadow: none; }
+.btn.primary:disabled, .btn.destructive:disabled { background: var(--c-disabled); color: var(--c-panel); box-shadow: none; }
 .btn.small { min-height: calc(32 * var(--u)); min-width: calc(32 * var(--u)); }
+/* Small to look at, but still a 44 px target (§3.10). */
+.btn.small::after { content: ""; position: absolute; inset: calc(-6 * var(--u)); }
 
 /* ---------- segmented rows (§6.5) and the toolbar (§6.2) ---------- */
 
@@ -262,6 +268,7 @@ button, .tap, .row-tap, .seg-btn {
 #toolbar .seg-btn {
   flex: none;
   width: var(--cell-w, auto);
+  font-size: var(--cell-fs, var(--fs-ui));
   padding-left: 0;
   padding-right: 0;
 }
@@ -365,7 +372,7 @@ button, .tap, .row-tap, .seg-btn {
   border-bottom: 1px solid var(--c-details);
   border-radius: var(--r1) var(--r1) 0 0;
   font-size: var(--fs-small);
-  color: var(--c-disabled);
+  color: var(--c-secondary);
 }
 
 .popup {
@@ -422,7 +429,7 @@ button, .tap, .row-tap, .seg-btn {
 .row-label.changed { font-weight: 700; }
 .row-control { justify-self: end; }
 .row-wide { grid-column: 1 / -1; justify-self: stretch; }
-.row-desc { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--c-disabled); }
+.row-desc { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--c-secondary); }
 .row.disabled .row-label { color: var(--c-disabled); }
 .row.disabled .switch { opacity: 0.4; }
 .row-value { opacity: 0.6; }
@@ -469,7 +476,7 @@ button, .tap, .row-tap, .seg-btn {
   transition: background-color var(--d-pressOut) var(--ease);
 }
 .menu-row.is-pressed { background: var(--c-press); transition-duration: var(--d-pressIn); }
-.menu-row.destructive { color: var(--c-destructive); }
+.menu-row.destructive { color: var(--c-destructive-text); }
 .menu-row.destructive.is-pressed { background: var(--c-press-destructive); }
 .menu-row:disabled { color: var(--c-disabled); }
 .menu-sep { height: 1px; margin: calc(4 * var(--u)) calc(6 * var(--u)); background: var(--c-disabled); }
@@ -516,7 +523,7 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
   transition: background-color var(--d-pressOut) var(--ease);
 }
 .row-tap.is-pressed { background-color: var(--c-press); transition-duration: var(--d-pressIn); }
-.row-tap .meta, .item .meta { display: block; font-size: var(--fs-small); color: var(--c-disabled); }
+.row-tap .meta, .item .meta { display: block; font-size: var(--fs-small); color: var(--c-secondary); }
 .list { display: flex; flex-direction: column; }
 .list > * + * { border-top: 1px solid color-mix(in srgb, var(--c-disabled) 45%, transparent); }
 .list > .row-tap + .row-tap { border-top-color: color-mix(in srgb, var(--c-disabled) 45%, transparent); }
@@ -530,14 +537,14 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
 }
 .item .wide { grid-column: 1 / -1; }
 .item > .seg { justify-self: end; }
-.text-primary { color: var(--c-primary); }
-.text-destructive { color: var(--c-destructive); }
-.text-secondary { color: var(--c-disabled); }
+.text-primary { color: var(--c-primary-text); }
+.text-destructive { color: var(--c-destructive-text); }
+.text-secondary { color: var(--c-secondary); }
 .btn-row { display: flex; flex-wrap: wrap; gap: calc(6 * var(--u)); align-items: center; }
 .btn.outline { border: 1px solid var(--c-details); }
 .steps-list { margin: 0; padding-left: calc(20 * var(--u)); display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
-.sub-heading { font-size: var(--fs-small); font-weight: 600; color: var(--c-disabled); margin: calc(4 * var(--u)) 0 0; }
-.empty { font-size: var(--fs-small); color: var(--c-disabled); padding: calc(4 * var(--u)) 0; }
+.sub-heading { font-size: var(--fs-small); font-weight: 600; color: var(--c-secondary); margin: calc(4 * var(--u)) 0 0; }
+.empty { font-size: var(--fs-small); color: var(--c-secondary); padding: calc(4 * var(--u)) 0; }
 
 .cook-step { display: flex; flex-direction: column; gap: calc(12 * var(--u)); padding-top: calc(4 * var(--u)); }
 .cook-text { font-size: calc(22 * var(--u)); line-height: 1.35; }
@@ -555,13 +562,13 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
   opacity: 0;
   pointer-events: none;
 }
-.menu-row .meta { display: block; font-size: var(--fs-small); color: var(--c-disabled); white-space: normal; }
+.menu-row .meta { display: block; font-size: var(--fs-small); color: var(--c-secondary); white-space: normal; }
 .menu-row { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
-.meta.text-primary { color: var(--c-primary); }
-.meta.text-destructive { color: var(--c-destructive); }
+.meta.text-primary { color: var(--c-primary-text); }
+.meta.text-destructive { color: var(--c-destructive-text); }
 
 .message.has-action { pointer-events: auto; display: flex; align-items: center; gap: calc(6 * var(--u)); padding-right: calc(4 * var(--u)); }
-.message .btn.small { min-height: calc(36 * var(--u)); font-weight: 600; color: var(--c-primary); }
+.message .btn.small { min-height: calc(36 * var(--u)); font-weight: 600; color: var(--c-primary-text); }
 .item > .row-tap { display: block; margin: 0; width: 100%; padding-left: 0; padding-right: 0; }
 .row-tap:disabled { cursor: default; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--edge); }
@@ -653,7 +660,7 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
   column-gap: var(--edge);
   min-height: var(--tap);
 }
-.tl-time { font-variant-numeric: tabular-nums; color: var(--c-disabled); }
+.tl-time { font-variant-numeric: tabular-nums; color: var(--c-secondary); }
 /* Takes no room, so the rows don't move when it does. */
 .list > .now-line { position: relative; z-index: 1; height: 2px; margin: -1px 0; border: 0; border-radius: 1px; background: var(--c-primary); }
 .timeline.editing { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -670,3 +677,52 @@ textarea.input { width: 100%; min-height: calc(140 * var(--u)); resize: vertical
 /* Eight glasses always fit on one line. */
 .glasses { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; }
 .glasses .btn.cell { min-width: 0; }
+
+/* ---------- the day's progress behind the cards (milestone 7) ---------- */
+
+.fluid {
+  --level: 0;
+  /* At 0 % it still shows behind the toolbar. */
+  --fluid-min: calc(var(--safe-b) + var(--edge) + var(--toolbar-h) * 0.5);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--c-primary) 75%, var(--c-outside));
+}
+/* In front of the cards, behind the toolbar and panels. */
+.fluid.front { z-index: 10; color: var(--c-primary); opacity: 0.08; }
+.fluid-fill {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform: translateY(calc((100% - var(--fluid-min)) * (1 - var(--level))));
+  transition: transform var(--d-fluid) var(--ease);
+}
+.fluid-wave {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 200%;
+  height: calc(22 * var(--u));
+  fill: currentColor;
+  transform: scaleY(0.5);
+  transform-origin: bottom;
+}
+
+/* Cards appear when they're shown or their section opens (§5.2). */
+@keyframes appear { from { opacity: 0; transform: scale(0.95); } }
+#screen .card { animation: appear var(--d-appear) var(--ease); }
+
+/* Large ui scale (set by theme.js): rows stack and labels wrap, so nothing
+   leaves the screen. */
+.large-ui .item { grid-template-columns: minmax(0, 1fr); }
+.large-ui .item > .seg { justify-self: stretch; }
+.large-ui .card-head, .large-ui .popup-buttons, .large-ui .settings-foot { flex-wrap: wrap; }
+.large-ui .btn { white-space: normal; max-width: 100%; }
+.large-ui .numfield { max-width: 100%; }
+.large-ui .numfield .input { min-width: 0; flex: 1 1 auto; }
+.large-ui .row { grid-template-columns: minmax(0, 1fr); }
+.large-ui .row-control { justify-self: start; max-width: 100%; }
+.large-ui .colorctl .input { min-width: 0; flex: 0 1 auto; }

@@ -14,6 +14,8 @@ function open(buildPanel, onBackdrop) {
   const panel = buildPanel();
   panel.classList.add('panel', 'popup');
   panel.setAttribute('role', 'alertdialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-label', panel.querySelector('p')?.textContent ?? '');
   backdrop.append(panel);
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) onBackdrop(); });
   layer().append(backdrop);

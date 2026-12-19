@@ -84,6 +84,9 @@ export function buildTabs(ctx) {
     setting('shadows', {
       id: 'shadows', type: 'switch', label: 'shadows', desc: 'shadows under floating panels and glows on colored buttons',
     }),
+    setting('fluid', {
+      id: 'fluid', type: 'switch', label: 'day progress', desc: 'color behind the cards that rises as you finish meals, training and habits',
+    }),
     setting('uiScale', {
       id: 'uiScale', type: 'number', label: 'ui scale', desc: 'size of all text and controls',
       min: 75, max: 200, step: 5, format: (v) => `${v} %`,

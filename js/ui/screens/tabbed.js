@@ -9,6 +9,7 @@ export function createTabbedSection(name, tabs, { onSwipe } = {}) {
   const seg = createSegmented({
     options: tabs.map((t) => ({ value: t, label: t })),
     value: tabs[0],
+    wrap: true, // only wraps at a large ui scale
     label: `${name} tabs`,
     onChange: (tab) => show(tab),
   });

@@ -15,7 +15,7 @@ export function openSheet({ title, body = [], foot = [], onClose, dismissable = 
   const closeBtn = h('button.btn', { type: 'button', 'aria-label': `close ${title}` }, '×');
   const scroll = h('div.settings-scroll', {}, ...body);
   const footEl = foot.length ? h('div.settings-foot', {}, ...foot) : null;
-  const panel = h(`div.panel.settings.sheet${className ? `.${className}` : ''}`, { role: 'dialog', 'aria-label': title },
+  const panel = h(`div.panel.settings.sheet${className ? `.${className}` : ''}`, { role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div.strip', {}, titleEl, closeBtn), scroll, footEl);
   const backdrop = h('div.backdrop', {}, panel);
   document.getElementById('layer').append(backdrop);

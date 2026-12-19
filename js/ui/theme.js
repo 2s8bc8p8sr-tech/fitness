@@ -1,6 +1,7 @@
 // Theme colors and appearance settings (spec §4.1–§4.3, §17 appearance).
 
 import { LIGHT_COLORS } from '../core/state.js';
+import { readable, onColor } from '../core/color.js';
 import { dur } from './motion.js';
 
 export const PRESETS = Object.freeze({
@@ -18,6 +19,8 @@ export const PRESETS = Object.freeze({
     disabled: '#6B6B6B', destructive: '#FF6B6B', primary: '#F08A24', outside: '#151515',
   },
 });
+
+export const TEXT_CONTRAST = 5.3;
 
 export const THEMES = ['follow system', 'light', 'dark', 'light & blue', 'dark & orange', 'custom'];
 
@@ -92,6 +95,13 @@ export function apply(settings) {
   s.setProperty('--c-destructive', c.destructive);
   s.setProperty('--c-primary', c.primary);
   s.setProperty('--c-outside', c.outside);
+  // Small text needs more contrast than the fills have (js/core/color.js). The
+  // target is above 4.5 because the day-progress color tints the cards a bit.
+  s.setProperty('--c-secondary', readable(c.disabled, c.text, c.panel, TEXT_CONTRAST));
+  s.setProperty('--c-primary-text', readable(c.primary, c.text, c.panel, TEXT_CONTRAST));
+  s.setProperty('--c-destructive-text', readable(c.destructive, c.text, c.panel, TEXT_CONTRAST));
+  s.setProperty('--c-on-primary', onColor(c.primary));
+  s.setProperty('--c-on-destructive', onColor(c.destructive));
   s.setProperty('--c-press', rgba(c.details, 0.12));
   s.setProperty('--c-press-destructive', rgba(c.destructive, 0.12));
   s.setProperty('--c-selection', rgba(c.details, 0.25));
@@ -107,6 +117,7 @@ export function apply(settings) {
   s.setProperty('--r', `${radius}px`);
   const scale = Math.min(200, Math.max(75, Number(settings.uiScale) || 100)) / 100;
   s.setProperty('--u', `${scale}px`);
+  root.classList.toggle('large-ui', scale >= 1.3);
 
   // Status bar, theme-color and native controls follow the background (§4.2).
   const scheme = isDarkColor(c.bg) ? 'dark' : 'light';

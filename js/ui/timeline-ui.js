@@ -2,14 +2,14 @@
 // §7.2, §14). The templates and their editing live in js/core/timeline.js.
 
 import { h, card } from './dom.js';
-import { WEEKDAYS, isWeekend } from '../core/dates.js';
+import { WEEKDAYS, isWeekend, weekKey } from '../core/dates.js';
 import { entriesOf, entriesOn, isMarked, minuteOf, nextEntries } from '../core/timeline.js';
 import { MEAL_SLOTS, mealFor, isMade, getRecipe } from '../core/food.js';
 import { weekSchedule, restSuggestion } from '../core/training.js';
 import { weighedThisWeek } from '../core/health.js';
-import { weekKey } from '../core/dates.js';
 import { timelines } from '../data/timelines.js';
 import { FOOD, TRAINING } from './content.js';
+import { onMinute } from './clock.js';
 import { trainingNow } from './training-ui.js';
 import { openRecipe } from './screens/recipe.js';
 import { openCook } from './screens/cook.js';
@@ -81,11 +81,6 @@ export function describe(ctx, state, entry) {
 /** `sunday only` for entries that belong to one day. */
 export const dayNote = (entry) => (entry.day === undefined ? '' : `${{ 5: 'saturday', 6: 'sunday' }[entry.day] ?? WEEKDAYS[entry.day]} only`);
 
-/** Run fn now and then while the app is visible, for things that follow the clock. */
-export function onClock(fn) {
-  setInterval(() => { if (document.visibilityState === 'visible') fn(); }, 15_000);
-}
-
 /** The `next up` card: the next entry with its button, and the one after it. */
 export function createNextUp(ctx) {
   const { store } = ctx;
@@ -112,7 +107,7 @@ export function createNextUp(ctx) {
   }
 
   // Only redraw when the clock moved on to another entry.
-  onClock(() => { if (el.offsetParent !== null || el.hidden) { const state = store.get(); if (next(state).map((e) => e.id).join() !== shown) update(state); } });
+  onMinute(() => { if (el.offsetParent !== null || el.hidden) { const state = store.get(); if (next(state).map((e) => e.id).join() !== shown) update(state); } });
 
   return { el, update };
 }

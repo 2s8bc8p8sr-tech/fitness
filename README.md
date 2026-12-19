@@ -43,9 +43,19 @@ node --test
 node tools/validate-data.js
 ```
 
+The full manual checklist for the iPhone is in [TESTING.md](TESTING.md).
+
+## How it's built
+
+- `js/core/`: all logic as pure functions, covered by the tests in `tests/`.
+- `js/data/`: content only.
+- `js/ui/`: rendering and events. `store.js` holds the one state document, `motion.js` every duration, `theme.js` the colors.
+- Your data is one JSON document in the phone's local storage. It never leaves the phone, except as a backup you copy yourself.
+- `DECISIONS.md` lists every choice the spec left open, `PLAN.md` maps the milestones to files.
+
 ## Publish
 
-Bump `CACHE_VERSION` in `sw.js`, run the tests and validator, commit, `git push`. GitHub Pages serves the `main` branch root. On the iPhone the update shows after reopening the app twice.
+Bump `CACHE_VERSION` in `sw.js`, run the tests and validator, commit, `git push`. GitHub Pages serves the `main` branch root. On the iPhone, open the app about two minutes later and tap `reload` on the `update ready` card.
 
 ## Install on iPhone
 

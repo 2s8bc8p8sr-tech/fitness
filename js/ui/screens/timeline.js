@@ -16,7 +16,8 @@ import {
   entriesOf, entriesOn, isMarked, toggleMark, minuteOf, startedCount, addEntry, editEntry, deleteEntry, moveEntry,
 } from '../../core/timeline.js';
 import { timelines } from '../../data/timelines.js';
-import { describe, dayNote, kindOf, onClock } from '../timeline-ui.js';
+import { describe, dayNote, kindOf } from '../timeline-ui.js';
+import { onMinute } from '../clock.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const HOLD_MS = 450;
@@ -109,7 +110,7 @@ export function createTimeline(ctx) {
   }
 
   // Move the line when the next entry starts; otherwise leave the rows alone.
-  onClock(() => {
+  onMinute(() => {
     const day = appDay(new Date());
     if (el.hidden || editing || kind !== kindOf(day)) return;
     const entries = entriesOn(entriesOf(store.get(), timelines, kind), dayIndex(day));

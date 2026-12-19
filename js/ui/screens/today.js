@@ -10,7 +10,8 @@ import {
   MEAL_SLOTS, mealFor, isMade, madeIt, undoMade, enjoyText, eatSoon, ageOf, freshness, FRESHNESS_TEXT,
   throwOut, getComponent,
 } from '../../core/food.js';
-import { FOOD } from '../content.js';
+import { FOOD, TRAINING } from '../content.js';
+import { dayProgress } from '../../core/progress.js';
 import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
 import { openUses } from './uses.js';
@@ -40,7 +41,8 @@ export function createToday(ctx) {
   );
 
   const headerText = h('span');
-  const header = card(null, h('div.card-head', {}, headerText));
+  const doneText = h('span.text-secondary');
+  const header = card(null, h('div.card-head', {}, headerText, doneText));
 
   // ----- setup card -----
   const step1 = createDone({
@@ -88,6 +90,7 @@ export function createToday(ctx) {
     const open = h('button.row-tap', { type: 'button' }, h('span', {}, name, meta), h('span'));
     const made = createDone({ label: 'made it', onToggle: () => toggleMade(slot) });
     made.el.classList.add('outline');
+    made.el.setAttribute('aria-label', `made it — ${slot}`);
     const row = h('div.item', { 'data-slot': slot }, open, made.el);
     open.addEventListener('click', () => {
       const meal = mealFor(store.get(), FOOD, slot, appDay(new Date()));
@@ -137,6 +140,7 @@ export function createToday(ctx) {
     const now = new Date();
     const week = planWeek(state.plan.startDate, now, state.plan.repeats);
     headerText.textContent = `week ${week} · ${weekdayName(appDay(now))}`;
+    doneText.textContent = `${Math.round(dayProgress(state, TRAINING, now) * 100)} % done`;
     updateCard.hidden = !ctx.updateReady();
 
     const showSetup = !setupFinished(state);

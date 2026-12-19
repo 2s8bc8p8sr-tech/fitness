@@ -21,6 +21,8 @@ export const DURATIONS = Object.freeze({
   messageIn: 120,
   messageOut: 300,
   flash: 400,
+  fluid: 900, // the day's level rising (not in §5.2)
+  slosh: 2600,
 });
 
 let speed = 1;

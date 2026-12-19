@@ -130,3 +130,17 @@ Additions to the spec that you approved: quality-of-life links across food.
 - A first low week (under 0.25 kg, which the spec leaves open) shows `below target — see how next week goes`. The extra smoothie advice comes after the second one.
 - Added messages: `weigh-in saved`, `timeline reset`.
 - The water glasses are 39 px wide on a 375 px screen, so all eight fit on one line. They stay 44 px tall.
+
+## Milestone 7: finish
+
+- **Day progress** (your idea, not in the spec): a solid color in the primary color rises behind the cards as the day gets done, with a faint copy in front so the surface shows across the whole screen. It counts the five meals, today's training (mobility on a rest day) and every habit that is shown, with water per glass. Optional runs only count once they're done. At 0 % a strip still shows behind the toolbar.
+- It moves only when the level changes or the app opens, so nothing runs in between (§20.5). It doesn't react to tilting the phone. Two new durations: rise 900 ms, slosh 2600 ms.
+- Settings → appearance → `day progress` turns it off (on by default). The header on today also says `47 % done`.
+- **Contrast:** the colors in §4.2 stay as they are, but small text in them was too faint (2.6:1 for secondary text in light). Secondary, primary and destructive *text* now moves toward the text color until it reads well: at least 4.5:1 in every preset, also on tinted cards. Disabled controls keep the faint color.
+- Button labels on primary and destructive are near-black where white is too faint (dark and dark & orange). This differs from the white in §4.2.
+- Small buttons (− and +, `bought all`, `undo`) look the same but have a 44 px touch area.
+- Cards fade in when they're shown or their section opens. Toolbar cells slide when a section is hidden or shown.
+- Rows inside lists appear without an animation, because lists are redrawn on every change.
+- One shared clock wakes once a minute while the app is visible, for the time line, `next up` and the 04:00 reset. It replaces two 15 s timers.
+- Screen readers: panels and popups are marked as modal, and `made it` and `bought` also say which meal or item they belong to.
+- From 130 % ui scale, rows stack and button labels wrap. The toolbar's labels shrink when they'd leave the screen.

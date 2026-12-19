@@ -39,7 +39,7 @@ export function openSettings(ctx, origin) {
   const resetBtn = h('button.btn', { type: 'button' }, 'reset to defaults');
   const footClose = h('button.btn', { type: 'button' }, 'close');
 
-  const panel = h('div.panel.settings', { role: 'dialog', 'aria-label': 'settings' },
+  const panel = h('div.panel.settings', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'settings' },
     h('div.strip', {}, h('span', {}, 'settings'), closeBtn),
     scrollArea,
     h('div.settings-foot', {}, resetBtn, footClose),

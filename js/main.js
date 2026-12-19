@@ -21,6 +21,8 @@ import { createHealth } from './ui/screens/health.js';
 import { MSG, CONFIRM, ERROR } from './ui/strings.js';
 import { initTimers } from './ui/timers.js';
 import { restoreRun } from './ui/screens/run.js';
+import { createFluid } from './ui/fluid.js';
+import { onMinute } from './ui/clock.js';
 
 // Home-screen app on iOS: navigator.standalone is the reliable signal there.
 if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
@@ -152,6 +154,8 @@ const router = createRouter({
 const toolbar = createToolbar(document.getElementById('toolbar'), (name) => router.show(name),
   () => window.scrollTo({ top: 0, behavior: motion.dur('slide') ? 'smooth' : 'auto' }));
 
+const fluid = createFluid([...document.querySelectorAll('.fluid')]);
+
 let settingsPanel = null;
 const settingsBtn = h('button.btn', { type: 'button' }, 'settings');
 settingsBtn.addEventListener('click', () => {
@@ -166,6 +170,7 @@ function render(state) {
   theme.apply(state.settings);
   router.update(state);
   toolbar.update(visibleSections(state), router.current);
+  fluid.update(state);
 }
 
 store.subscribe(render);
@@ -174,6 +179,7 @@ motion.configure(store.get().settings);
 theme.apply(store.get().settings);
 router.show(store.get().ui.lastSection, false);
 toolbar.update(visibleSections(store.get()), router.current);
+fluid.update(store.get());
 
 restoreRun(ctx);
 
@@ -181,13 +187,19 @@ restoreRun(ctx);
 theme.onSystemThemeChange(() => render(store.get()));
 motion.onReduceMotionChange(() => render(store.get()));
 
+/** Start the new day or week if it's due (§8.1). */
+function resetIfDue() {
+  const due = applyResets(store.get(), new Date());
+  if (due.daily || due.weekly) store.update(() => {});
+  return due.daily || due.weekly;
+}
+onMinute(resetIfDue); // the app was open at 04:00
+
 // Save when hidden; re-check the day and week when back (§8.1, §19.1).
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { storage.flush(); return; }
-  const state = store.get();
-  const due = applyResets(state, new Date());
-  if (due.daily || due.weekly) store.update(() => {});
-  else render(state);
+  if (!resetIfDue()) render(store.get());
+  fluid.slosh();
 });
 window.addEventListener('pagehide', () => storage.flush());
 
