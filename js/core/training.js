@@ -11,6 +11,7 @@
 // checks.daily holds shortVersion (an origin) and exerciseSwaps.
 
 import { toggleCell } from './cells.js';
+import { planWeek, daysBetween } from './dates.js';
 import { applyTop } from './progression.js';
 import { plannedRun, runDetail } from './runs.js';
 
@@ -121,6 +122,33 @@ export function moveItem(state, origin, day) {
   const moves = (state.checks.weekly.moves ??= {});
   if (day === origin) delete moves[origin];
   else moves[origin] = day;
+}
+
+/** The newest session of this week whose day passed without it, or null. */
+export const missedItem = (state, data, week, dow) => weekSchedule(state, data, week).slice(0, dow)
+  .flatMap((d) => d.items).findLast((i) => !i.done && !i.optional) ?? null;
+
+const ENOUGH = 2 / 3; // of a week's sessions, to move on
+
+/**
+ * The question after a week with too little training: { week, done, planned,
+ * repeats }, or null. week is the plan week to go back to and repeats how many
+ * to add for that. Weeks the app wasn't opened in count as missed.
+ */
+export function weekToRepeat(state, data, now) {
+  const last = state.lastWeek;
+  if (!last || daysBetween(state.plan.startDate, last.week) <= -7) return null;
+  const planned = baseSchedule(activeProgram(state, data, last.plan), last.plan)
+    .flatMap((item, origin) => (item && !item.optional ? [origin] : []));
+  const done = planned.filter((origin) => last.sessions[origin]).length;
+  const week = done / planned.length < ENOUGH ? last.plan : last.plan + 1;
+  const repeats = planWeek(state.plan.startDate, now, state.plan.repeats) - week;
+  return repeats > 0 ? { week, done, planned: planned.length, repeats } : null;
+}
+
+export function answerRepeat(state, repeats) {
+  state.plan.repeats += repeats;
+  state.lastWeek = null;
 }
 
 /** Rest-day suggestion: pull-up practice in weeks 1–4, then mobility (§7.2). */

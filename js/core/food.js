@@ -7,6 +7,10 @@ import { daysBetween, isWeekend, dayIndex } from './dates.js';
 
 export const STOCK_STATES = ['have', 'low', 'need'];
 export const MEAL_SLOTS = ['breakfast', 'lunch', 'snack', 'smoothie', 'dinner'];
+/** Extras: they only count toward the day once they're made. */
+export const OPTIONAL_SLOTS = ['snack'];
+/** A day's target (§9.1), shown next to the planned total. */
+export const DAY_TARGET = { kcal: [2800, 3200], proteinG: [140, 190] };
 
 /** §9.5. Weekday dinner rotates, weekend dinner is any ready dinner: both null here. */
 export const DEFAULT_MEALS = {
@@ -62,9 +66,15 @@ export const hasIngredient = (state, data, id) => stockOf(state, data, id) !== '
 
 // ---------------------------------------------------------------- components
 
+/** Food this old is only good for throwing out: no meal counts or uses it. */
+export const TOO_OLD_DAYS = 5;
+/** Still good to eat today. checks.day is the current app day. */
+const isUsable = (state, batch) => ageOf(batch, state.checks.day) < TOO_OLD_DAYS;
+
+/** Portions that can still be eaten. */
 export function portionsOf(state, componentId) {
   return (state.components ?? [])
-    .filter((c) => c.component === componentId)
+    .filter((c) => c.component === componentId && isUsable(state, c))
     .reduce((n, c) => n + c.portions, 0);
 }
 
@@ -73,7 +83,7 @@ export const ageOf = (batch, today) => Math.max(0, daysBetween(batch.prepDate, t
 
 /** §10.5: fresh (0–2), eat soon (3), eat today (4), check (5+). */
 export function freshness(age) {
-  if (age >= 5) return 'check';
+  if (age >= TOO_OLD_DAYS) return 'check';
   if (age === 4) return 'eat today';
   if (age === 3) return 'eat soon';
   return 'fresh';
@@ -82,7 +92,7 @@ export function freshness(age) {
 export const FRESHNESS_TEXT = {
   'eat soon': 'eat soon',
   'eat today': 'eat today',
-  check: 'check it — older than 4 days',
+  check: 'older than 4 days — not used for meals',
 };
 
 /** Stored batches, oldest first. */
@@ -111,7 +121,7 @@ export function takePortions(state, componentId, portions, taken = []) {
   let left = portions;
   for (const batch of batches(state)) {
     if (left <= 0) break;
-    if (batch.component !== componentId) continue;
+    if (batch.component !== componentId || !isUsable(state, batch)) continue;
     const take = Math.min(batch.portions, left);
     batch.portions -= take;
     left -= take;
@@ -211,7 +221,9 @@ export const statusRank = (status) => STATUS_ORDER[status] ?? 3;
 
 // ---------------------------------------------------------------- meal plan
 
-export const dayKind = (day) => (isWeekend(day) ? 'weekend' : 'weekday');
+/** A day off (settable on today) follows the weekend timeline and meals. */
+export const isDayOff = (state, day) => Boolean(state.dayOffUntil) && day <= state.dayOffUntil;
+export const dayKind = (state, day) => (isWeekend(day) || isDayOff(state, day) ? 'weekend' : 'weekday');
 
 /**
  * How urgent a recipe's components are: the age of the oldest batch it would
@@ -220,7 +232,7 @@ export const dayKind = (day) => (isWeekend(day) ? 'weekend' : 'weekday');
 export function urgency(state, recipe, today) {
   let oldest = -1;
   for (const u of recipe.uses ?? []) {
-    const first = batches(state).find((b) => b.component === u.component);
+    const first = batches(state).find((b) => b.component === u.component && isUsable(state, b));
     if (first) oldest = Math.max(oldest, ageOf(first, today));
   }
   return oldest;
@@ -250,7 +262,7 @@ export function rotatingDinner(state, data, today) {
 
 /** The default recipe id for a slot today, before swaps. */
 export function defaultMeal(state, data, slot, today) {
-  const kind = dayKind(today);
+  const kind = dayKind(state, today);
   if (slot === 'dinner' && kind === 'weekday') return rotatingDinner(state, data, today);
   return DEFAULT_MEALS[kind][slot];
 }
@@ -264,12 +276,12 @@ export function defaultMeal(state, data, slot, today) {
 export function mealFor(state, data, slot, today) {
   const todaySwap = state.checks?.daily?.swaps?.[slot];
   if (todaySwap && getRecipe(data, todaySwap)) return withStatus(state, data, getRecipe(data, todaySwap), 'today');
-  const always = state.mealPlan?.[dayKind(today)]?.[slot];
+  const always = state.mealPlan?.[dayKind(state, today)]?.[slot];
   if (always && getRecipe(data, always)) return withStatus(state, data, getRecipe(data, always), 'always');
   const defId = defaultMeal(state, data, slot, today);
   const def = defId ? getRecipe(data, defId) : null;
   if (def && availability(state, data, def).status === 'ready') return withStatus(state, data, def, 'default');
-  const best = suggest(state, data, slot, today)[0];
+  const best = varied(state, data, slot, today);
   if (best) return withStatus(state, data, best, 'suggested');
   if (def) return withStatus(state, data, def, 'default');
   // Nothing ready and no fixed default: show the closest recipe for the slot.
@@ -277,9 +289,71 @@ export function mealFor(state, data, slot, today) {
   return closest ? withStatus(state, data, closest, 'default') : null;
 }
 
+/**
+ * The suggestion for a slot. Stored food decides first (oldest batch); without
+ * any, the ready recipes take turns by day. Breakfast and lunch never repeat
+ * each other (overnight oats fit both) when there is something else.
+ */
+function varied(state, data, slot, today) {
+  let other = null;
+  if (slot === 'breakfast') other = state.mealPlan?.[dayKind(state, today)]?.lunch ?? defaultMeal(state, data, 'lunch', today);
+  if (slot === 'lunch') other = mealToday(state, data, 'breakfast', today)?.recipe.id;
+  const options = suggest(state, data, slot, today);
+  const fresh = options.filter((r) => r.id !== other);
+  const list = fresh.length ? fresh : options;
+  if (!list.length || urgency(state, list[0], today) >= 0) return list[0] ?? null;
+  return list[daysBetween('2026-01-05', today) % list.length] ?? list[0];
+}
+
 function withStatus(state, data, recipe, source) {
   return { recipe, source, ...availability(state, data, recipe) };
 }
+
+/** What a slot shows today: the meal that was made, else the planned one. */
+export function mealToday(state, data, slot, today) {
+  const made = getRecipe(data, state.checks.weekly.made?.[madeKey(today, slot)]?.recipe);
+  return made ? withStatus(state, data, made, 'made') : mealFor(state, data, slot, today);
+}
+
+/** Estimated { kcal, proteinG } of today's meals. Optional slots count once made. */
+export function dayTotal(state, data, today) {
+  const total = { kcal: 0, proteinG: 0 };
+  for (const slot of MEAL_SLOTS) {
+    if (OPTIONAL_SLOTS.includes(slot) && !isMade(state, today, slot)) continue;
+    const meal = mealToday(state, data, slot, today);
+    total.kcal += meal?.recipe.estimate.kcal ?? 0;
+    total.proteinG += meal?.recipe.estimate.proteinG ?? 0;
+  }
+  return total;
+}
+
+// ---------------------------------------------------------------- library order
+
+/** Meals made from prepped food, whether or not it's stored right now. */
+export const needsPrep = (recipe) => recipe.requires.some((q) => q.component && !q.optional);
+
+/** Different ingredients behind a meal, including those in its prep. Optional ones don't count. */
+export function ingredientCount(data, recipe) {
+  const ids = new Set();
+  const visited = new Set();
+  const walk = (r) => {
+    if (!r || visited.has(r.id)) return;
+    visited.add(r.id);
+    for (const q of r.requires) {
+      if (q.optional) continue;
+      if (q.ingredient) ids.add(q.ingredient);
+      else walk(data.recipes.find((x) => x.produces?.some((p) => p.component === q.component)));
+    }
+  };
+  walk(recipe);
+  return ids.size;
+}
+
+/** Fewest ingredients first; the quicker one on a tie. */
+export const byIngredientCount = (data, recipes) => recipes
+  .map((r) => ({ r, n: ingredientCount(data, r) }))
+  .sort((a, b) => a.n - b.n || a.r.activeMinutes - b.r.activeMinutes)
+  .map((x) => x.r);
 
 /** The prep recipe that makes a component: one that can be made now first. */
 export function makerOf(state, data, componentId) {
@@ -311,7 +385,7 @@ export function swapToday(state, slot, recipeId) {
 }
 
 export function swapAlways(state, slot, recipeId, today) {
-  const kind = dayKind(today);
+  const kind = dayKind(state, today);
   state.mealPlan ??= { weekday: {}, weekend: {} };
   state.mealPlan[kind] ??= {};
   state.mealPlan[kind][slot] = recipeId;
@@ -320,7 +394,7 @@ export function swapAlways(state, slot, recipeId, today) {
 
 /** Restore §9.5 for this slot on this kind of day, and drop today's swap. */
 export function resetMeal(state, slot, today) {
-  delete state.mealPlan?.[dayKind(today)]?.[slot];
+  delete state.mealPlan?.[dayKind(state, today)]?.[slot];
   if (state.checks.daily.swaps) delete state.checks.daily.swaps[slot];
 }
 
@@ -417,6 +491,30 @@ export function finishPrep(state, data, recipeIds, today) {
     }
   }
   return net;
+}
+
+// Using this much of something in one prep probably finishes it, so it starts
+// out ticked in the `what ran out?` list. Pantry packs last longer.
+const RAN_OUT_FROM = { g: 100, ml: 500, piece: 6, head: 1 };
+const LONG_LASTING = ['pantry', 'other'];
+
+/** After a prep: [{ id, name, likely }] for every ingredient it used, staples left out. */
+export function prepUsed(data, recipeIds) {
+  const amounts = new Map(); // id → { unit: total }
+  for (const id of recipeIds) {
+    for (const q of getRecipe(data, id)?.requires ?? []) {
+      if (!q.ingredient || q.optional || getIngredient(data, q.ingredient)?.staple) continue;
+      const units = amounts.get(q.ingredient) ?? {};
+      units[q.unit] = (units[q.unit] ?? 0) + q.amount;
+      amounts.set(q.ingredient, units);
+    }
+  }
+  return [...amounts].map(([id, units]) => {
+    const { name, section } = getIngredient(data, id);
+    const likely = !LONG_LASTING.includes(section)
+      && Object.entries(units).some(([unit, n]) => n >= (RAN_OUT_FROM[unit] ?? Infinity));
+    return { id, name, likely };
+  }).sort((a, b) => b.likely - a.likely);
 }
 
 /** Components a prep plan stores, netted (for the prep card summary). */

@@ -1,7 +1,7 @@
 // The one persisted document (spec §19): defaults, migrations, resets and
 // backup validation. Pure: the localStorage adapter lives in js/ui/storage.js.
 
-import { appDay, weekKey, isKey } from './dates.js';
+import { appDay, weekKey, isKey, planWeekOn } from './dates.js';
 
 export const SCHEMA_VERSION = 1;
 export const SECTIONS = ['today', 'food', 'train', 'timeline', 'health'];
@@ -35,6 +35,7 @@ export function defaultSettings() {
     // sound
     voiceCues: true,
     beeps: true,
+    overMusic: false,
   };
 }
 
@@ -44,7 +45,13 @@ export function defaultState(now = new Date()) {
     createdAt: appDay(now),
     settings: defaultSettings(),
     // runPlanWeek: the plan week in which the run plan was chosen.
-    plan: { startDate: weekKey(now), repeats: 0, runPlanWeek: null },
+    // repeatNext: `repeat this week` was tapped; it counts from next monday.
+    plan: { startDate: weekKey(now), repeats: 0, repeatNext: false, runPlanWeek: null },
+    // The week before this one, until its question is answered: { week, plan,
+    // sessions }, plan being its plan week (see weekToRepeat in training.js).
+    lastWeek: null,
+    // The last app day of a holiday, or null (weekend timeline and meals).
+    dayOffUntil: null,
     // Checks carry the day / week they belong to; resets clear them (§8.1).
     checks: { day: appDay(now), week: weekKey(now), daily: {}, weekly: {} },
     ui: { lastSection: 'today' },
@@ -71,6 +78,8 @@ export function defaultState(now = new Date()) {
     loads: {},
     hitTop: {},
     stages: {},
+    // Reps of the newest session per exercise, and of the one before it (reps.js).
+    reps: {},
     exerciseSwaps: {},
     firstPullUp: false,
     equipment: { owned: {}, plates: { 1.25: 0, 2.5: 0, 5: 0, 10: 0 } },
@@ -163,6 +172,16 @@ export function applyResets(state, now = new Date()) {
   const daily = checks.day !== day;
   const weekly = checks.week !== week;
   if (daily) { checks.daily = {}; checks.day = day; }
-  if (weekly) { checks.weekly = {}; checks.week = week; }
+  if (weekly) {
+    const { plan } = state;
+    state.lastWeek = {
+      week: checks.week,
+      plan: planWeekOn(plan.startDate, checks.week, plan.repeats),
+      sessions: checks.weekly.sessions ?? {},
+    };
+    if (plan.repeatNext) { plan.repeats += 1; plan.repeatNext = false; }
+    checks.weekly = {};
+    checks.week = week;
+  }
   return { daily, weekly };
 }

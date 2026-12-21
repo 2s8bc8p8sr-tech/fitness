@@ -3,6 +3,7 @@
 
 import { h } from '../dom.js';
 import { popIn, popOut, fadeIn, fadeOut } from '../motion.js';
+import { createDone } from './cells.js';
 import { isTime } from '../../core/timeline.js';
 
 function layer() {
@@ -83,6 +84,31 @@ export function entryPopup({ prompt, time, label }) {
       h('div.entry-fields', {}, timeInput, labelInput),
       h('div.popup-buttons', {}, save, h('button.btn', { type: 'button', onclick: () => done(null) }, 'cancel')),
     ), () => done(null));
+  });
+}
+
+/** Tick any of the options. Resolves the ticked values, or null for skip. */
+export function pickPopup({ prompt, options, action }) {
+  return new Promise((resolve) => {
+    let close;
+    const picked = new Set(options.filter((o) => o.selected).map((o) => o.value));
+    const done = (result) => { close(); resolve(result); };
+    const buttons = options.map((o) => {
+      const btn = createDone({ label: o.label, onToggle: () => {
+        if (!picked.delete(o.value)) picked.add(o.value);
+        btn.update(picked.has(o.value));
+      } });
+      btn.update(picked.has(o.value));
+      return btn.el;
+    });
+    close = open(() => h('div', {},
+      h('p', {}, prompt),
+      h('div.btn-row.pick', {}, buttons),
+      h('div.popup-buttons', {},
+        h('button.btn.primary', { type: 'button', onclick: () => done([...picked]) }, action),
+        h('button.btn', { type: 'button', onclick: () => done(null) }, 'skip'),
+      ),
+    ), () => {}); // a stray tap must not lose the list
   });
 }
 

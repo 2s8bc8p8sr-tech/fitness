@@ -49,7 +49,7 @@ function createProgramPane(ctx) {
   const repeat = h('button.btn', { type: 'button' }, 'repeat this week');
   repeat.addEventListener('click', async () => {
     if (!(await ctx.confirm(CONFIRM.repeatWeek))) return;
-    store.update((s) => { s.plan.repeats += 1; });
+    store.update((s) => { s.plan.repeatNext = true; });
     ctx.message(MSG.weekRepeated);
   });
 
@@ -74,7 +74,7 @@ function createProgramPane(ctx) {
     ],
     update(state) {
       const { week } = trainingNow(state);
-      weekText.textContent = `week ${week}`;
+      weekText.textContent = `week ${week}${state.plan.repeatNext ? ' · again next week' : ''}`;
       const locked = (plans) => (o) => !isUnlocked(plans.find((p) => p.id === o.value), week);
       program.setLocked(locked(TRAINING.programs));
       runPlan.setLocked(locked(TRAINING.runPlans));

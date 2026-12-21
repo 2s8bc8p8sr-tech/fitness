@@ -5,7 +5,8 @@
 import { h } from './dom.js';
 import { appDay } from '../core/dates.js';
 import {
-  availability, swapOptions, swapToday, swapAlways, resetMeal, getRecipe, portionsOf,
+  availability, swapOptions, swapToday, swapAlways, resetMeal, getRecipe, portionsOf, ingredientCount,
+  isMade, undoMade, madeIt, mealFor, enjoyText,
 } from '../core/food.js';
 import { openMenu } from './components/menu.js';
 import { FOOD } from './content.js';
@@ -33,13 +34,26 @@ export const statusClass = (status) => (status === 'ready' ? 'text-primary' : st
 export function recipeRow(state, recipe, { onOpen } = {}) {
   const a = availability(state, FOOD, recipe);
   const right = h(`span.${statusClass(a.status) || 'text-secondary'}`, {}, a.status === 'ready' ? 'ready' : a.status === 'almost' ? 'almost' : `${a.missing.length} missing`);
+  const count = ingredientCount(FOOD, recipe);
   const detail = a.status === 'ready' ? '' : ` · ${a.text.replace(/^almost — /, '')}`;
   const row = h('button.row-tap', { type: 'button', 'data-recipe': recipe.id },
-    h('span', {}, recipe.name, h('span.meta', {}, `${timeText(recipe)} · ${nutritionText(recipe)}${detail}`)),
+    h('span', {}, recipe.name, h('span.meta', {}, `${count} ingredient${count === 1 ? '' : 's'} · ${timeText(recipe)} · ${nutritionText(recipe)}${detail}`)),
     right,
   );
   row.addEventListener('click', () => onOpen?.(recipe));
   return row;
+}
+
+/** `made it` for a slot of today; a second tap takes it back. */
+export function toggleMade(ctx, slot) {
+  const { store } = ctx;
+  const day = today();
+  if (isMade(store.get(), day, slot)) { store.update((s) => undoMade(s, slot, day)); return; }
+  const meal = mealFor(store.get(), FOOD, slot, day);
+  if (!meal) return;
+  let used = 0;
+  store.update((s) => { used = madeIt(s, meal.recipe, slot, day); });
+  ctx.message(enjoyText(used));
 }
 
 /** `pasta sauce — 3 portions` */

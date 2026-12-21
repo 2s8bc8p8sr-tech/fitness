@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toMinutes, toTime, minuteOf, entriesOf, entriesOn, addEntry, editEntry, deleteEntry, moveEntry, resetTimeline,
-  isMarked, toggleMark, startedCount, nextEntries,
+  isMarked, toggleMark, startedCount, nextEntries, unfinishedEntries, skipEntry, isSkipped,
 } from '../js/core/timeline.js';
 import { timelines } from '../js/data/timelines.js';
 import { defaultState, applyResets } from '../js/core/state.js';
@@ -80,4 +80,15 @@ test('marks clear daily', () => {
   assert.equal(isMarked(s, 'wake'), true);
   applyResets(s, new Date(2026, 0, 6, 4));
   assert.equal(isMarked(s, 'wake'), false);
+});
+
+test('things to do stay until done or skipped: training first, then the newest', () => {
+  const s = fresh();
+  const list = entriesOf(s, timelines, 'weekday');
+  const left = (time) => unfinishedEntries(list, toMinutes(time), (e) => isSkipped(s, e.id)).map((e) => e.id);
+  assert.deepEqual(left('07:40'), []);
+  assert.deepEqual(left('13:00'), ['lunch', 'breakfast']);
+  assert.deepEqual(left('20:00'), ['training', 'smoothie', 'lunch', 'breakfast'], 'no school, no optional snack');
+  skipEntry(s, 'training');
+  assert.deepEqual(left('20:00'), ['smoothie', 'lunch', 'breakfast']);
 });

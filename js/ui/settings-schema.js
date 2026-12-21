@@ -111,14 +111,14 @@ export function buildTabs(ctx) {
     },
     {
       id: 'planWeek', type: 'text', label: 'plan week', desc: 'the week of the program you\u2019re on',
-      value: (s) => `week ${currentWeek(s)}`,
+      value: (s) => `week ${currentWeek(s)}${s.plan.repeatNext ? ' · again next week' : ''}`,
     },
     {
       id: 'repeatWeek', type: 'action', label: 'repeat this week', desc: 'do the same plan week again next week',
       button: 'repeat', kind: 'standard',
       run: async () => {
         if (!(await confirm(CONFIRM.repeatWeek))) return;
-        store.update((s) => { s.plan.repeats += 1; });
+        store.update((s) => { s.plan.repeatNext = true; });
         message(MSG.weekRepeated);
       },
     },
@@ -127,7 +127,7 @@ export function buildTabs(ctx) {
       button: 'restart', kind: 'standard',
       run: async () => {
         if (!(await confirm(CONFIRM.restartProgram))) return;
-        store.update((s) => { s.plan.startDate = weekKey(new Date()); s.plan.repeats = 0; });
+        store.update((s) => { s.plan.startDate = weekKey(new Date()); s.plan.repeats = 0; s.plan.repeatNext = false; s.lastWeek = null; });
         message(MSG.programRestarted);
       },
     },
@@ -188,6 +188,7 @@ export function buildTabs(ctx) {
   const sound = [
     setting('voiceCues', { id: 'voiceCues', type: 'switch', label: 'voice cues', desc: 'spoken cues during runs' }),
     setting('beeps', { id: 'beeps', type: 'switch', label: 'beeps', desc: 'short tones before cues and at the end of timers' }),
+    setting('overMusic', { id: 'overMusic', type: 'switch', label: 'play over music', desc: 'keeps your music playing — cues are then silent in silent mode' }),
     { id: 'soundTest', type: 'action', label: 'sound test', desc: 'plays a beep and says sound test', button: 'test', kind: 'standard',
       run: () => { unlock(); beep(); speak('sound test'); } },
   ];

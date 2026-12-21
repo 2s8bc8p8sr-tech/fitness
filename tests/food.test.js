@@ -5,6 +5,7 @@ import {
   stockOf, setStock, availability, madeIt, portionsOf, addBatch, ageOf, freshness, eatSoon,
   suggest, mealFor, swapToday, swapAlways, resetMeal, swapOptions, finishPrep, currentPrepPlan,
   cookSteps, planYield, isMade, enjoyText, getRecipe, throwOut, undoMade, makerOf, recipesUsing, missingText,
+  isDayOff, dayTotal, mealToday, prepUsed, needsPrep, ingredientCount, byIngredientCount,
 } from '../js/core/food.js';
 
 // A small fixture library so the tests don't depend on the real content.
@@ -200,4 +201,64 @@ test('links: the prep recipe for a component, and the meals that use it', () => 
   addBatch(s, 'sauce', 1, '2026-01-05');
   assert.deepEqual(recipesUsing(s, data, 'sauce').map((x) => x.id), ['beef-pasta']);
   assert.deepEqual(recipesUsing(s, data, 'bowl').map((x) => x.id), ['bowl-dinner']);
+});
+
+test('food of 5 or more days old is never counted, suggested or used', () => {
+  const s = fresh();
+  setStock(s, data, 'pasta', 'have');
+  addBatch(s, 'sauce', 2, '2025-12-31'); // 5 days
+  assert.equal(portionsOf(s, 'sauce'), 0);
+  assert.notEqual(availability(s, data, r('beef-pasta')).status, 'ready');
+  assert.equal(mealFor(s, data, 'dinner', '2026-01-05').recipe.id, 'plain-pasta');
+  addBatch(s, 'sauce', 1, '2026-01-01'); // 4 days
+  assert.equal(mealFor(s, data, 'dinner', '2026-01-05').recipe.id, 'beef-pasta');
+  madeIt(s, r('beef-pasta'), 'dinner', '2026-01-05');
+  assert.deepEqual(s.components.map((b) => [b.prepDate, b.portions]), [['2025-12-31', 2]], 'the old batch is left to throw out');
+});
+
+test('a day off uses the weekend meals until its last day', () => {
+  const s = fresh();
+  swapAlways(s, 'dinner', 'big', '2026-01-10');
+  assert.notEqual(mealFor(s, data, 'dinner', '2026-01-05').recipe.id, 'big');
+  s.dayOffUntil = '2026-01-06';
+  assert.equal(mealFor(s, data, 'dinner', '2026-01-05').recipe.id, 'big');
+  assert.ok(isDayOff(s, '2026-01-06'));
+  assert.ok(!isDayOff(s, '2026-01-07'));
+});
+
+test('a made meal keeps showing, even when it used the last portion', () => {
+  const s = fresh();
+  addBatch(s, 'bowl', 1, '2026-01-05');
+  madeIt(s, r('bowl-dinner'), 'dinner', '2026-01-05');
+  assert.equal(mealToday(s, data, 'dinner', '2026-01-05').recipe.id, 'bowl-dinner');
+});
+
+test('real content: totals leave the snack out until it is made; library order', async () => {
+  const { loadData } = await import('../tools/validate-data.js');
+  const real = await loadData();
+  const day = '2026-01-05';
+  const s = fresh();
+  for (const i of real.ingredients) setStock(s, real, i.id, 'have');
+  const before = dayTotal(s, real, day).kcal;
+  const snack = mealFor(s, real, 'snack', day).recipe;
+  madeIt(s, snack, 'snack', day);
+  assert.equal(dayTotal(s, real, day).kcal, before + snack.estimate.kcal);
+
+  const meals = real.recipes.filter((x) => !x.slots.includes('prep'));
+  assert.equal(needsPrep(getRecipe(real, 'beef-rice-bowl')), true);
+  assert.equal(needsPrep(getRecipe(real, 'the-smoothie')), false);
+  assert.equal(ingredientCount(real, getRecipe(real, 'the-smoothie')), 5);
+  assert.ok(ingredientCount(real, getRecipe(real, 'beef-rice-bowl')) >= 4, 'a bowl counts what is in it');
+  const counts = byIngredientCount(real, meals).map((x) => ingredientCount(real, x));
+  assert.deepEqual(counts, [...counts].sort((a, b) => a - b));
+});
+
+test('after a prep, large fresh amounts are ticked as run out, small ones are not', async () => {
+  const { loadData } = await import('../tools/validate-data.js');
+  const real = await loadData();
+  const used = prepUsed(real, real.prepPlans.find((p) => p.id === 'a').recipes);
+  const likely = used.filter((x) => x.likely).map((x) => x.id);
+  for (const id of ['ground-beef', 'potatoes', 'eggs']) assert.ok(likely.includes(id), id);
+  for (const id of ['milk', 'brown-rice', 'spinach']) assert.ok(used.some((x) => x.id === id) && !likely.includes(id), id);
+  assert.ok(!used.some((x) => x.id === 'salt'), 'staples are left out');
 });

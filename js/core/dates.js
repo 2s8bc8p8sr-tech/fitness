@@ -76,7 +76,12 @@ export function weekKey(now) {
  * passed, the plan simply stays on week 1.
  */
 export function planWeek(startKey, now, repeats = 0) {
-  const weeks = Math.floor(daysBetween(mondayOf(startKey), weekKey(now)) / 7);
+  return planWeekOn(startKey, weekKey(now), repeats);
+}
+
+/** The plan week of the week that starts on this monday. */
+export function planWeekOn(startKey, mondayKey, repeats = 0) {
+  const weeks = Math.floor(daysBetween(mondayOf(startKey), mondayKey) / 7);
   return Math.max(1, weeks + 1 - repeats);
 }
 

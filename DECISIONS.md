@@ -151,3 +151,18 @@ Additions to the spec that you approved: quality-of-life links across food.
 - `add missing to shopping` follows the same chain, so a chicken bowl also adds the chicken and the rice.
 - The last meals group is called `needs shopping or prep`, and a recipe lists what's missing in the order to do it (`then prep beef rice bowl`).
 - Packing beef bowls now says to brown the beef first if it's still raw. Only prep plan A did that in a separate step.
+
+## After the critique (approved 2026-12-21)
+
+- **Next up** (changes §7.2): meals, training, prep, shopping and the weigh-in stay on top as `unfinished` after their time, until they're done or skipped. Training comes first, then the newest; two show at once, the rest as a count. School, sleep, rest days and the snack just pass.
+- **Missed weeks** (changes §8.2): after a week with under two thirds of its sessions, today asks whether to do it again. Weeks the app wasn't opened in count as missed. Today also shows the newest missed session, with `move to today`.
+- `repeat this week` now starts next monday, as §8.2 describes. It used to set the current week back at once.
+- **Old food** (changes §10.5): portions of 5 or more days old aren't counted, suggested or used. They stay listed until thrown out. The app has no freezer, so frozen portions count as old too.
+- Without stored food, suggestions take turns by day, and breakfast and lunch don't suggest the same recipe. Otherwise friday to sunday repeated one dinner.
+- **After a prep** the app asks `What ran out?`. Things used in large amounts are ticked, pantry packs and small amounts (50 ml milk) aren't, because `need` blocks every meal that uses them.
+- **Reps** (changes §3.5 and §11.6): each done set stores its reps, for the newest session per exercise and the one before it. The question `hit the top of the range on every set?` is gone: the app sees it from the reps. A set starts at last time's reps, or the low end after a load change.
+- **The snack is optional:** it counts toward the day and the total only once it's made. Meals today shows the day's estimated total and the target from §9.1.
+- **Sound over music:** iOS lets web audio either sound in silent mode or mix with music, not both for certain. `play over music` (settings → sound, off by default) chooses mixing.
+- **Testing rule:** runs, sound and backup only pass when the owner says so. Other checks pass when they aren't mentioned.
+- **Day off** (on today, with a last day): weekend timeline and weekend meals. Training stays as planned.
+- **Meals tab** (changes §7.3): two groups, `no prep needed` first and `needs prepped food` after, instead of groups by availability. Each is sorted by ingredient count, which includes what's in the prep and leaves out optional ingredients. Each row still shows its availability.

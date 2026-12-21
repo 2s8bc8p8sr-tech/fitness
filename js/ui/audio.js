@@ -3,10 +3,19 @@
 // unlock() and unlockSpeech() run on the tap that starts a timer or a run.
 
 let ctx = null;
+let overMusic = false;
+
+/**
+ * iOS lets a web page either sound in silent mode (playback, which can stop
+ * other apps' music) or mix with music (ambient, silent in silent mode).
+ */
+export function configure(settings) {
+  overMusic = settings.overMusic;
+}
 
 export function unlock() {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (navigator.audioSession) navigator.audioSession.type = overMusic ? 'ambient' : 'playback';
   } catch { /* not supported */ }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;

@@ -21,8 +21,10 @@ test('a rest day counts mobility', () => {
   const rest = weekSchedule(s, data, 1).findIndex((d) => !d.items.length);
   s.checks.daily.mobility = true;
   const parts = dayParts(s, data, at(rest));
-  assert.equal(parts.length, 11); // 5 meals, mobility, 5 habits
-  assert.equal(parts[5], 1);
+  assert.equal(parts.length, 10); // 4 meals (the snack is optional), mobility, 5 habits
+  assert.equal(parts[4], 1);
+  s.checks.weekly.made = { [`2026-01-${String(5 + rest).padStart(2, '0')}:snack`]: {} };
+  assert.equal(dayParts(s, data, at(rest)).length, 11, 'a snack that was eaten counts');
 });
 
 test('water counts per glass, hidden habits do not count', () => {

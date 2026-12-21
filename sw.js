@@ -22,6 +22,7 @@ const ASSETS = [
   'js/core/intervals.js',
   'js/core/progress.js',
   'js/core/progression.js',
+  'js/core/reps.js',
   'js/core/runs.js',
   'js/core/shopping.js',
   'js/core/state.js',

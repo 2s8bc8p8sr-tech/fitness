@@ -15,8 +15,9 @@ import {
 } from '../../core/training.js';
 import {
   possibleLoads, loadOf, setLoad, loadAbove, loadBelow, nearestLoad, plateCalc, plateText, warmUpSets,
-  progressHint, answerTop, isWeighted, kgText,
+  progressHint, kgText,
 } from '../../core/progression.js';
+import { sessionId, repsNow, startReps, saveReps, beforeText } from '../../core/reps.js';
 import { startTimer, addTime, remaining, formatClock } from '../../core/timers.js';
 import { onTick, REST_ID } from '../timers.js';
 import { unlock } from '../audio.js';
@@ -76,22 +77,22 @@ export function openWorkout(ctx, origin) {
 
   // ---------- sets ----------
 
-  async function tapSet(entry, n) {
+  const lastSet = {}; // entry id → the set its reps field edits
+  const repsId = () => sessionId(store.get(), key);
+
+  function tapSet(entry, n) {
     unlock();
     const adding = !setsDone(store.get(), key, entry.id).includes(n);
+    lastSet[entry.id] = adding ? n : setsDone(store.get(), key, entry.id).findLast((x) => x !== n);
     store.update((s) => {
       toggleSet(s, key, entry.id, n);
+      const id = sessionId(s, key);
+      saveReps(s, entry, id, n, adding ? startReps(s, entry, id, n) : null, appDay(new Date()));
       if (!adding) return;
       const seconds = restAfter(s, key, resolve(s), n);
       if (seconds) s.timers = startTimer(s.timers ?? [], { id: REST_ID, label: 'rest', seconds }, Date.now());
       else if (!setsLeft(s, key, resolve(s))) clearRest(s);
     });
-    const { exercise } = entry;
-    const complete = adding && setsDone(store.get(), key, entry.id).length >= entry.sets;
-    if (!complete || !isWeighted(exercise) || entry.reps === 'max') return;
-    const yes = await ctx.confirm(CONFIRM.hitTop);
-    store.update((s) => answerTop(s, exercise, yes, appDay(new Date())));
-    if (yes) ctx.message(hintFor(store.get(), entry));
   }
 
   function hintFor(state, entry) {
@@ -163,6 +164,14 @@ export function openWorkout(ctx, origin) {
       onTap: (n) => tapSet(entry, n - warm.length),
     });
     const hint = h('p.secondary');
+    const before = h('p.secondary');
+    const unit = exercise.unit === 'reps' ? 'reps' : exercise.unit === 'seconds' ? 'seconds' : `reps ${exercise.unit}`;
+    const repsLabel = h('span');
+    const field = createNumberField({
+      value: 0, min: 0, max: 300, label: `${exercise.name} ${unit}`,
+      onChange: (v) => store.update((s) => saveReps(s, entry, sessionId(s, key), lastSet[entry.id], v, appDay(new Date()))),
+    });
+    const repsRow = h('div.item', { hidden: true }, repsLabel, field.el);
     const cues = h('button.cues', { type: 'button' }, exercise.cues.join(' '));
     const showCues = () => {
       cues.classList.toggle('open', expanded.has(entry.id));
@@ -176,6 +185,14 @@ export function openWorkout(ctx, origin) {
     updaters.push((s) => {
       const done = setsDone(s, key, entry.id);
       cells.update((n) => done.includes(n - warm.length), (n) => n <= warm.length);
+      const now = repsNow(s, exercise.id, repsId());
+      for (let n = 1; n <= entry.sets; n++) cells.setLabel(warm.length + n, String((done.includes(n) ? now[n - 1] : null) ?? n));
+      before.textContent = beforeText(s, entry, repsId());
+      before.hidden = !before.textContent;
+      const n = done.includes(lastSet[entry.id]) ? lastSet[entry.id] : done.at(-1);
+      lastSet[entry.id] = n;
+      repsRow.hidden = !n || (now[n - 1] ?? null) === null;
+      if (!repsRow.hidden) { repsLabel.textContent = `set ${n} — ${unit}`; field.setValue(now[n - 1]); }
       hint.textContent = entry.test ? '' : hintFor(s, entry);
       hint.hidden = !hint.textContent;
     });
@@ -187,7 +204,7 @@ export function openWorkout(ctx, origin) {
       h('div', {}, h('h2.entry-name', {}, entry.title ?? exercise.name),
         entry.test ? null : h('span.secondary', {}, `${repsText(entry)}${swapped}`)),
       entry.needs ? h('p.text-destructive', {}, entry.needs) : null,
-      loadRow(state, entry), hint, cues, cells.el, firstBtn);
+      loadRow(state, entry), hint, cues, before, cells.el, repsRow, firstBtn);
     return el;
   }
 
@@ -195,8 +212,9 @@ export function openWorkout(ctx, origin) {
     const session = resolve(state);
     // Rebuild only when the list itself changes (a swap, new warm-up sets, the
     // first pull-up, equipment); sets and loads update in place.
+    // Entries hold this week's reps and sets, so those are part of it too.
     const shape = JSON.stringify([state.firstPullUp, state.equipment, session.entries.map((e) =>
-      [e.id, e.exercise.id, e.swapped, e.sets, warmUpSets(e.exercise, loadOf(state, e.exercise) ?? 0, state.equipment)])]);
+      [e.id, e.exercise.id, e.swapped, e.sets, e.reps, warmUpSets(e.exercise, loadOf(state, e.exercise) ?? 0, state.equipment)])]);
     if (shape !== built) {
       built = shape;
       updaters = [];

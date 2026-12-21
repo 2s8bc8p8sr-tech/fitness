@@ -3,16 +3,17 @@
 // the backup reminder.
 
 import { h, card } from '../dom.js';
-import { appDay, planWeek, weekdayName, weekKey, isKey } from '../../core/dates.js';
+import { appDay, planWeek, weekdayName, weekKey, isKey, isWeekend } from '../../core/dates.js';
 import { createDone } from '../components/cells.js';
 import { onLongPress } from '../components/longpress.js';
 import {
-  MEAL_SLOTS, mealFor, isMade, madeIt, undoMade, enjoyText, eatSoon, ageOf, freshness, FRESHNESS_TEXT,
+  MEAL_SLOTS, OPTIONAL_SLOTS, DAY_TARGET, mealToday, dayTotal, isMade, isDayOff, eatSoon, ageOf, freshness, FRESHNESS_TEXT,
   throwOut, getComponent,
 } from '../../core/food.js';
 import { FOOD, TRAINING } from '../content.js';
 import { dayProgress } from '../../core/progress.js';
-import { openMealMenu, portionsText, statusClass } from '../food-ui.js';
+import { weekToRepeat, answerRepeat } from '../../core/training.js';
+import { openMealMenu, toggleMade, portionsText, statusClass } from '../food-ui.js';
 import { openRecipe } from './recipe.js';
 import { openUses } from './uses.js';
 import { createTrainingToday } from '../training-ui.js';
@@ -22,6 +23,9 @@ import { backupDue } from '../../core/health.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const SOURCE_TEXT = { suggested: ' · suggested', today: ' · swapped today', always: ' · swapped' };
+
+const thousands = (n) => n.toLocaleString('en-US');
+const rangeText = ([low, high]) => `${thousands(low)}–${thousands(high)}`;
 
 /** Running from the home-screen icon (set on <html> by main.js). */
 const standalone = () => document.documentElement.classList.contains('standalone');
@@ -42,7 +46,32 @@ export function createToday(ctx) {
 
   const headerText = h('span');
   const doneText = h('span.text-secondary');
-  const header = card(null, h('div.card-head', {}, headerText, doneText));
+  // A day off uses the weekend timeline and meals, up to and including a date.
+  const dayOff = createDone({ label: 'day off', onToggle: () => store.update((s) => {
+    const day = appDay(new Date());
+    s.dayOffUntil = isDayOff(s, day) ? null : day;
+  }) });
+  dayOff.el.classList.add('outline');
+  const until = h('input.input', { type: 'date', 'aria-label': 'last day off' });
+  until.addEventListener('change', () => {
+    const day = appDay(new Date());
+    if (isKey(until.value)) store.update((s) => { s.dayOffUntil = until.value < day ? day : until.value; });
+  });
+  const untilRow = h('div.btn-row', {}, h('span.text-secondary', {}, 'until'), until);
+  const dayOffRow = h('div.btn-row', {}, dayOff.el, untilRow);
+  const header = card(null, h('div.card-head', {}, headerText, doneText), dayOffRow);
+
+  // ----- too little training last week -----
+  const repeatText = h('p');
+  const answer = (repeat) => {
+    const ask = weekToRepeat(store.get(), TRAINING, new Date());
+    if (!ask) return;
+    store.update((s) => answerRepeat(s, repeat ? ask.repeats : 0));
+    ctx.message(repeat ? MSG.weekRepeated : MSG.movedOn(ask.week + ask.repeats));
+  };
+  const repeatBtn = h('button.btn.primary', { type: 'button', onclick: () => answer(true) });
+  const moveOnBtn = h('button.btn', { type: 'button', onclick: () => answer(false) });
+  const repeatCard = card('last week', repeatText, h('div.btn-row', {}, repeatBtn, moveOnBtn));
 
   // ----- setup card -----
   const step1 = createDone({
@@ -88,34 +117,25 @@ export function createToday(ctx) {
     const name = h('span');
     const meta = h('span.meta');
     const open = h('button.row-tap', { type: 'button' }, h('span', {}, name, meta), h('span'));
-    const made = createDone({ label: 'made it', onToggle: () => toggleMade(slot) });
+    const made = createDone({ label: 'made it', onToggle: () => toggleMade(ctx, slot) });
     made.el.classList.add('outline');
     made.el.setAttribute('aria-label', `made it — ${slot}`);
     const row = h('div.item', { 'data-slot': slot }, open, made.el);
     open.addEventListener('click', () => {
-      const meal = mealFor(store.get(), FOOD, slot, appDay(new Date()));
+      const meal = mealToday(store.get(), FOOD, slot, appDay(new Date()));
       if (meal) openRecipe(ctx, meal.recipe.id, { slot });
     });
     return { slot, row, name, meta, made };
   });
-  const mealsCard = card('meals today', h('div.list', {}, mealRows.map((r) => r.row)));
+  const totalText = h('p');
+  const targetText = h('p.secondary', {}, `target ≈ ${rangeText(DAY_TARGET.kcal)} kcal · ${rangeText(DAY_TARGET.proteinG)} g protein`);
+  const mealsCard = card('meals today', h('div.list', {}, mealRows.map((r) => r.row)), totalText, targetText);
   onLongPress(mealsCard, ({ x, y, target }) => {
     const slot = target.closest?.('[data-slot]')?.dataset.slot;
     if (!slot) return;
-    const meal = mealFor(store.get(), FOOD, slot, appDay(new Date()));
+    const meal = mealToday(store.get(), FOOD, slot, appDay(new Date()));
     openMealMenu(ctx, slot, meal?.recipe.id, { x, y });
   });
-
-  function toggleMade(slot) {
-    const day = appDay(new Date());
-    const state = store.get();
-    if (isMade(state, day, slot)) { store.update((s) => undoMade(s, slot, day)); return; }
-    const meal = mealFor(state, FOOD, slot, day);
-    if (!meal) return;
-    let used = 0;
-    store.update((s) => { used = madeIt(s, meal.recipe, slot, day); });
-    ctx.message(enjoyText(used));
-  }
 
   // ----- eat soon (§10.5) -----
   const soonList = h('div.list');
@@ -134,7 +154,7 @@ export function createToday(ctx) {
     h('span', {}, 'back up your data — it only lives on this phone'),
     h('button.btn.primary', { type: 'button', onclick: () => ctx.copyBackup() }, 'copy backup')));
 
-  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, nextUp.el, training.el, mealsCard, soonCard, habits.el, backupCard);
+  const el = h('div', { 'aria-label': 'today' }, updateCard, setupCard, header, repeatCard, nextUp.el, training.el, mealsCard, soonCard, habits.el, backupCard);
 
   function update(state) {
     const now = new Date();
@@ -151,6 +171,20 @@ export function createToday(ctx) {
     if (document.activeElement !== dateInput) dateInput.value = state.plan.startDate;
     step3Block.hidden = standalone();
 
+    const off = isDayOff(state, appDay(now));
+    dayOffRow.hidden = isWeekend(appDay(now)) && !off;
+    dayOff.update(off);
+    untilRow.hidden = !off;
+    if (document.activeElement !== until) until.value = state.dayOffUntil ?? '';
+
+    const ask = weekToRepeat(state, TRAINING, now);
+    repeatCard.hidden = !ask;
+    if (ask) {
+      repeatText.textContent = `you did ${ask.done} of ${ask.planned} sessions in your last week`;
+      repeatBtn.textContent = `do week ${ask.week} ${ask.week === state.lastWeek.plan ? 'again' : 'now'}`;
+      moveOnBtn.textContent = `go on to week ${ask.week + ask.repeats}`;
+    }
+
     nextUp.update(state);
     training.update(state);
     habits.update(state);
@@ -158,12 +192,19 @@ export function createToday(ctx) {
     const day = appDay(now);
     backupCard.hidden = !backupDue(state, day);
     for (const r of mealRows) {
-      const meal = mealFor(state, FOOD, r.slot, day);
+      const meal = mealToday(state, FOOD, r.slot, day);
       r.name.textContent = meal ? `${r.slot} — ${meal.recipe.name}` : r.slot;
-      r.meta.textContent = meal ? `${meal.status === 'ready' ? 'ready' : meal.text}${SOURCE_TEXT[meal.source] ?? ''}` : 'no recipe';
-      r.meta.className = `meta ${meal && meal.status === 'ready' ? statusClass('ready') : ''}`;
+      const optional = OPTIONAL_SLOTS.includes(r.slot) ? ' · optional' : '';
+      const ready = meal?.source === 'made' || meal?.status === 'ready';
+      r.meta.textContent = !meal ? 'no recipe' : meal.source === 'made' ? 'made'
+        : `${ready ? 'ready' : meal.text}${SOURCE_TEXT[meal.source] ?? ''}${optional}`;
+      r.meta.className = `meta ${ready ? statusClass('ready') : ''}`;
       r.made.update(isMade(state, day, r.slot));
     }
+
+    const total = dayTotal(state, FOOD, day);
+    totalText.textContent = `today ≈ ${thousands(Math.round(total.kcal / 10) * 10)} kcal · ${Math.round(total.proteinG)} g protein`
+      + (OPTIONAL_SLOTS.some((slot) => !isMade(state, day, slot)) ? ', without the snack' : '');
 
     const soon = eatSoon(state, day);
     soonCard.hidden = !soon.length;

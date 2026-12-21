@@ -16,7 +16,8 @@ import {
   entriesOf, entriesOn, isMarked, toggleMark, minuteOf, startedCount, addEntry, editEntry, deleteEntry, moveEntry,
 } from '../../core/timeline.js';
 import { timelines } from '../../data/timelines.js';
-import { describe, dayNote, kindOf } from '../timeline-ui.js';
+import { describe, dayNote } from '../timeline-ui.js';
+import { dayKind } from '../../core/food.js';
 import { onMinute } from '../clock.js';
 import { MSG, CONFIRM } from '../strings.js';
 
@@ -27,8 +28,8 @@ const SCROLL_STEP = 9;
 
 export function createTimeline(ctx) {
   const { store } = ctx;
-  let kind = kindOf(appDay(new Date()));
-  let shownDay = appDay(new Date());
+  let kind = dayKind(store.get(), appDay(new Date()));
+  let shownKind = `${appDay(new Date())} ${kind}`; // follow a new day or a day off
   let editing = false;
   let drag = null;
   let lineAt = -1;
@@ -91,8 +92,9 @@ export function createTimeline(ctx) {
   function render(state = store.get()) {
     if (drag) return; // the drop draws the new order
     const day = appDay(new Date());
-    if (day !== shownDay && !editing) { shownDay = day; kind = kindOf(day); seg.setValue(kind); }
-    const isToday = kind === kindOf(day);
+    const todayKind = dayKind(state, day);
+    if (`${day} ${todayKind}` !== shownKind && !editing) { shownKind = `${day} ${todayKind}`; kind = todayKind; seg.setValue(kind); }
+    const isToday = kind === todayKind;
     edit.textContent = editing ? 'done' : 'edit';
     edit.classList.toggle('selected', editing);
     hint.hidden = !editing;
@@ -112,7 +114,7 @@ export function createTimeline(ctx) {
   // Move the line when the next entry starts; otherwise leave the rows alone.
   onMinute(() => {
     const day = appDay(new Date());
-    if (el.hidden || editing || kind !== kindOf(day)) return;
+    if (el.hidden || editing || kind !== dayKind(store.get(), day)) return;
     const entries = entriesOn(entriesOf(store.get(), timelines, kind), dayIndex(day));
     if (startedCount(entries, minuteOf(new Date())) !== lineAt) render();
   });

@@ -8,7 +8,7 @@ import { openMenu } from '../components/menu.js';
 import { animateTo } from '../motion.js';
 import { planWeek } from '../../core/dates.js';
 import {
-  availability, MEAL_SLOTS, stockOf, setStock, currentPrepPlan, getPrepPlan, getRecipe, getComponent,
+  needsPrep, byIngredientCount, MEAL_SLOTS, stockOf, setStock, currentPrepPlan, getPrepPlan, getRecipe, getComponent,
   ingredientsOf, planMissing, planYield, batches, ageOf, freshness, FRESHNESS_TEXT, throwOut, getIngredient,
 } from '../../core/food.js';
 import { buildList, bought, undoBought, addMissing, missingIngredientsFor, listCount } from '../../core/shopping.js';
@@ -20,9 +20,8 @@ import { openUses } from './uses.js';
 import { MSG, CONFIRM } from '../strings.js';
 
 const GROUPS = [
-  { status: 'ready', heading: 'ready now' },
-  { status: 'almost', heading: 'almost there' },
-  { status: 'blocked', heading: 'needs shopping or prep' },
+  { prep: false, heading: 'no prep needed' },
+  { prep: true, heading: 'needs prepped food' },
 ];
 
 export function thisWeeksPlan(state) {
@@ -102,10 +101,8 @@ function createMeals(ctx) {
 
   function update(state) {
     const recipes = FOOD.recipes.filter((r) => !r.slots.includes('prep') && (filter === 'all' || r.slots.includes(filter)));
-    const byStatus = { ready: [], almost: [], blocked: [] };
-    for (const r of recipes) byStatus[availability(state, FOOD, r).status].push(r);
     lists.forEach((g, i) => {
-      const items = byStatus[g.status];
+      const items = byIngredientCount(FOOD, recipes.filter((r) => needsPrep(r) === g.prep));
       cards[i].hidden = !items.length;
       g.list.replaceChildren(...items.map((r) => recipeRow(state, r, { onOpen: () => openRecipe(ctx, r.id) })));
     });

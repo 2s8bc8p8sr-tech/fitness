@@ -40,6 +40,7 @@ export function createCells({ count, labels, onTap, label }) {
 
   return {
     el,
+    setLabel(n, text) { if (cells[n - 1].textContent !== text) cells[n - 1].textContent = text; },
     setCount(n) { if (n !== cells.length) build(n); },
     update(isFilled, isDim = () => false) {
       cells.forEach((cell, i) => {

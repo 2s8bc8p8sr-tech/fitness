@@ -94,6 +94,21 @@ export function toggleMark(state, id) {
 /** How many entries have started: the current-time line goes after them. */
 export const startedCount = (entries, minute) => entries.filter((e) => toMinutes(e.time) <= minute).length;
 
+// Things to do stay on `next up` after their time. Plain entries (school,
+// sleep) just pass, and so does the optional snack.
+const KEPT_LINKS = ['breakfast', 'lunch', 'smoothie', 'dinner', 'training', 'prep', 'shopping', 'weigh-in', 'recipe'];
+
+export const isSkipped = (state, id) => Boolean(state.checks.daily.skipped?.[id]);
+export function skipEntry(state, id) {
+  (state.checks.daily.skipped ??= {})[id] = true;
+}
+
+/** Started entries that aren't finished: training first, then the newest. */
+export const unfinishedEntries = (entries, minute, isDone) => entries
+  .filter((e) => KEPT_LINKS.includes(e.link) && toMinutes(e.time) <= minute && !isDone(e))
+  .reverse()
+  .sort((a, b) => (b.link === 'training') - (a.link === 'training'));
+
 /** The next entries after now that aren't done yet (§7.2). */
 export const nextEntries = (entries, minute, isDone, count = 2) => entries
   .filter((e) => toMinutes(e.time) > minute && !isDone(e)).slice(0, count);

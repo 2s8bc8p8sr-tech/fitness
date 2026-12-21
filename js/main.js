@@ -4,6 +4,7 @@ import * as storage from './ui/storage.js';
 import * as store from './ui/store.js';
 import * as theme from './ui/theme.js';
 import * as motion from './ui/motion.js';
+import * as audio from './ui/audio.js';
 import { applyResets, defaultState, parseBackup, serialize } from './core/state.js';
 import { appDay } from './core/dates.js';
 import { h } from './ui/dom.js';
@@ -167,6 +168,7 @@ document.getElementById('corner').append(settingsBtn);
 
 function render(state) {
   motion.configure(state.settings);
+  audio.configure(state.settings);
   theme.apply(state.settings);
   router.update(state);
   toolbar.update(visibleSections(state), router.current);
@@ -176,6 +178,7 @@ function render(state) {
 store.subscribe(render);
 initTimers(store);
 motion.configure(store.get().settings);
+audio.configure(store.get().settings);
 theme.apply(store.get().settings);
 router.show(store.get().ui.lastSection, false);
 toolbar.update(visibleSections(store.get()), router.current);

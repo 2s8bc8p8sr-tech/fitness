@@ -4,7 +4,10 @@ import * as T from '../js/core/training.js';
 import { exercises } from '../js/data/exercises.js';
 import { programs, trainingExtras } from '../js/data/programs.js';
 import { runPlans } from '../js/data/runplans.js';
-import { defaultState } from '../js/core/state.js';
+import { defaultState, applyResets } from '../js/core/state.js';
+import { planWeek } from '../js/core/dates.js';
+import { sessionId, startReps, saveReps, repsNow, repsBefore, beforeText } from '../js/core/reps.js';
+import { loadOf } from '../js/core/progression.js';
 import { startClock, pauseClock, resumeClock, elapsed, positionAt, seekClock, totalMs } from '../js/core/intervals.js';
 
 const data = { exercises, programs, extras: trainingExtras, runPlans };
@@ -172,4 +175,86 @@ test('mobility: both sides, and the position survives pauses and gaps', () => {
   assert.equal(elapsed(clock, 501_000), 11_000);
   assert.equal(positionAt(list, totalMs(list)).done, true);
   assert.equal(positionAt(list, elapsed(seekClock(list, 4, 9000, false), 9000)).index, 4);
+});
+
+const jan = (d) => new Date(2026, 0, d, 12); // 5 january 2026 is a monday
+const weekAt = (s, d) => planWeek(s.plan.startDate, jan(d), s.plan.repeats);
+
+test('a week with too little training can be repeated', () => {
+  const s = fresh(); // 5 sessions in week 1
+  T.setItemDone(s, 0, true);
+  applyResets(s, jan(12));
+  assert.deepEqual(T.weekToRepeat(s, data, jan(12)), { week: 1, done: 1, planned: 5, repeats: 1 });
+  T.answerRepeat(s, 1);
+  assert.equal(weekAt(s, 12), 1);
+  assert.equal(T.weekToRepeat(s, data, jan(12)), null, 'asked once');
+});
+
+test('enough training moves on without a question', () => {
+  const s = fresh();
+  for (const origin of [0, 1, 2, 4]) T.setItemDone(s, origin, true);
+  applyResets(s, jan(12));
+  assert.equal(T.weekToRepeat(s, data, jan(12)), null);
+  assert.equal(weekAt(s, 12), 2);
+});
+
+test('weeks away count as missed', () => {
+  const s = fresh();
+  applyResets(s, jan(26)); // three weeks later
+  assert.equal(T.weekToRepeat(s, data, jan(26)).repeats, 3);
+  const t = fresh();
+  for (const origin of [0, 1, 2, 4, 5]) T.setItemDone(t, origin, true);
+  applyResets(t, jan(26)); // week 1 done, then two weeks away
+  const ask = T.weekToRepeat(t, data, jan(26));
+  assert.equal(ask.week, 2);
+  T.answerRepeat(t, ask.repeats);
+  assert.equal(weekAt(t, 26), 2);
+});
+
+test('repeat this week starts next monday and is not asked about again', () => {
+  const s = fresh();
+  s.plan.repeatNext = true;
+  assert.equal(weekAt(s, 7), 1);
+  applyResets(s, jan(12));
+  assert.equal(weekAt(s, 12), 1);
+  assert.equal(s.plan.repeatNext, false);
+  assert.equal(T.weekToRepeat(s, data, jan(12)), null);
+});
+
+test('the newest missed session', () => {
+  const s = fresh();
+  assert.equal(T.missedItem(s, data, 1, 0), null);
+  assert.equal(T.missedItem(s, data, 1, 2).origin, 1);
+  T.setItemDone(s, 1, true);
+  assert.equal(T.missedItem(s, data, 1, 2).origin, 0);
+  T.moveItem(s, 0, 2);
+  assert.equal(T.missedItem(s, data, 1, 2), null, 'moved to today');
+});
+
+test('reps: last session beside this one, and the load goes up on its own', () => {
+  const s = fresh();
+  const row = entry(s, 'strength-a', 1, 'row'); // 2 sets of 8–12
+  const kg = loadOf(s, row.exercise);
+  const first = sessionId(s, '0:strength-a');
+  assert.equal(startReps(s, row, first, 1), 8);
+  saveReps(s, row, first, 1, 12, '2026-01-05');
+  saveReps(s, row, first, 2, 11, '2026-01-05');
+  assert.equal(s.hitTop[row.exercise.id], undefined, 'one set short of the top');
+  assert.equal(beforeText(s, row, first), '');
+
+  const second = sessionId(s, '4:strength-a');
+  assert.equal(beforeText(s, row, second), `last time — ${kg} kg: 12 · 11`);
+  assert.equal(startReps(s, row, second, 2), 11, 'starts at last time');
+  saveReps(s, row, second, 1, 12, '2026-01-09');
+  saveReps(s, row, second, 2, 12, '2026-01-09');
+  assert.equal(s.hitTop[row.exercise.id], '2026-01-09');
+  assert.deepEqual(repsNow(s, row.exercise.id, second), [12, 12]);
+  assert.deepEqual(repsBefore(s, row.exercise.id, second).sets, [12, 11]);
+  saveReps(s, row, second, 2, null, '2026-01-09');
+  assert.equal(s.hitTop[row.exercise.id], undefined, 'clearing a set takes it back');
+  saveReps(s, row, second, 2, 12, '2026-01-09');
+
+  T.startWorkout(s, { entries: [row] }, '2026-01-12');
+  assert.ok(loadOf(s, row.exercise) > kg);
+  assert.equal(startReps(s, row, 'third', 1), 8, 'a new load starts at the low end');
 });

@@ -8,8 +8,9 @@ import { h } from '../dom.js';
 import { openSheet } from '../components/sheet.js';
 import { onLongPress } from '../components/longpress.js';
 import { openMenu } from '../components/menu.js';
+import { pickPopup } from '../components/popup.js';
 import {
-  cookSteps, getPrepPlan, getRecipe, getIngredient, getComponent, finishPrep, madeIt, enjoyText,
+  cookSteps, getPrepPlan, getRecipe, getIngredient, getComponent, finishPrep, madeIt, enjoyText, prepUsed, setStock,
 } from '../../core/food.js';
 import { startTimer, remaining, isPaused, pause, resume, formatClock, addTime } from '../../core/timers.js';
 import { FOOD } from '../content.js';
@@ -193,6 +194,17 @@ export function openCook(ctx, session) {
       s.timers = [];
     });
     ctx.message(text);
+    if (!recipe || recipe.produces) askRanOut(ids);
+  }
+
+  /** Stock has no amounts, so ask what the prep finished and put it on the list. */
+  async function askRanOut(ids) {
+    const options = prepUsed(FOOD, ids).map((x) => ({ value: x.id, label: x.name, selected: x.likely }));
+    if (!options.length) return;
+    const gone = await pickPopup({ prompt: 'What ran out? It goes on your shopping list.', options, action: 'save' });
+    if (!gone?.length) return;
+    store.update((s) => { for (const id of gone) setStock(s, FOOD, id, 'need'); });
+    ctx.message(MSG.addedToShopping);
   }
 
   const unsubscribe = store.subscribe(() => { if (!sheet.closed) render(); });

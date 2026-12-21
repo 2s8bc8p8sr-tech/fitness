@@ -5,11 +5,12 @@ import { h, card } from './dom.js';
 import { appDay, dayIndex, planWeek, WEEKDAYS } from '../core/dates.js';
 import {
   weekSchedule, resolveSession, sessionSummary, setItemDone, moveItem, restSuggestion, practiceText,
-  workoutKey,
+  workoutKey, missedItem,
 } from '../core/training.js';
 import { openMenu } from './components/menu.js';
 import { createDone } from './components/cells.js';
 import { onLongPress } from './components/longpress.js';
+import { dayKind } from '../core/food.js';
 import { TRAINING } from './content.js';
 import { openWorkout } from './screens/workout.js';
 import { openMobility } from './screens/mobility.js';
@@ -100,7 +101,7 @@ export function createTrainingToday(ctx, heading) {
 
   function runRow(state, item, week) {
     const notes = [itemDetail(state, item, week), item.run.note, item.run.fast ? '' : NOTICE.pace,
-      item.day < 5 ? NOTICE.reflective : ''].filter(Boolean); // weekday evenings are dark in winter (§13.7)
+      dayKind(state, appDay(new Date())) === 'weekday' ? NOTICE.reflective : ''].filter(Boolean); // weekday evenings are dark in winter (§13.7)
     return h('div.item', { 'data-origin': String(item.origin) },
       h('span', {}, item.name, item.done ? null : notes.map((n) => h('span.meta', {}, n))),
       item.done ? doneButton(item)
@@ -124,6 +125,12 @@ export function createTrainingToday(ctx, heading) {
       const suggestion = restSuggestion(week);
       rows.push(h('div.item', {}, h('span', {}, `rest day — ${suggestion}`,
         suggestion === 'mobility' ? null : h('span.meta', {}, practiceText(TRAINING, week)))));
+    }
+    const missed = missedItem(state, TRAINING, week, dow);
+    if (missed) {
+      rows.push(h('div.item', { 'data-origin': String(missed.origin) },
+        h('span', {}, `missed — ${missed.name}`, h('span.meta', {}, `planned for ${WEEKDAYS[missed.day]}`)),
+        button('.outline', 'move to today', () => { store.update((s) => moveItem(s, missed.origin, dow)); ctx.message(MSG.moved('today')); })));
     }
     // Mobility is suggested on rest days and after runs (§12.4).
     if (!items.length || items.some((i) => i.type === 'run' && i.done)) rows.push(mobilityRow(state));
